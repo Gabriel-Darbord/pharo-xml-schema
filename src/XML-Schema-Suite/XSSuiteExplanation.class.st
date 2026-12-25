@@ -34,21 +34,6 @@ XSSuiteExplanation class >> addresses [
 		yourself
 ]
 
-{ #category : 'explanations' }
-XSSuiteExplanation class >> addressesOfFiles [
-	<explanation>
-
-	^ self new
-		rule: 'sch-props-correct.2';
-		sentence: 'Each of the {type definitions}, {element declarations}, {attribute group definitions}, {model group definitions} and {notation declarations} must not contain two or more schema components with the same {name} and {target namespace}.';
-		reason: 'Two addresses of the same file differ in small and capital letters. The test expects that they are one address. Here they are two, so the document is read twice. On a file system that tells such letters apart, the second file does not exist and the answer is the expected one.';
-		tests: #(
-			'MS-Schema2006-07-15/schZ012_b/schZ012_b/schema'
-			'MS-Schema2006-07-15/schZ012_c/schZ012_c/schema'
-		);
-		yourself
-]
-
 { #category : 'accessing' }
 XSSuiteExplanation class >> all [
 	"Answer the explanations of all my methods with the pragma explanation, by their names."

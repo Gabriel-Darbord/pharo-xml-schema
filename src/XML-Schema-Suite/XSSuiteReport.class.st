@@ -142,3 +142,15 @@ XSSuiteReport >> writeFiguresOn: aStream [
 	self writeFigures: done named: '**All**' on: aStream.
 	aStream lf
 ]
+
+{ #category : 'accessing' }
+XSSuiteReport >> writeIn: aDirectory [
+	"Write the figures and the explained differences into one file, and the tests that do not count into another."
+
+	(aDirectory / 'conformance-results.md')
+		ensureDelete;
+		writeStreamDo: [ :stream | stream << self contents ].
+	(aDirectory / 'conformance-apart.txt')
+		ensureDelete;
+		writeStreamDo: [ :stream | stream << self apart ]
+]

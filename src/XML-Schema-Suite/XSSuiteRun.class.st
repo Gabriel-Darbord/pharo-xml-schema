@@ -16,7 +16,8 @@ Class {
 		'answers',
 		'timeLimit',
 		'reasons',
-		'schemas'
+		'schemas',
+		'locator'
 	],
 	#category : 'XML-Schema-Suite-Running',
 	#package : 'XML-Schema-Suite',
@@ -125,6 +126,13 @@ XSSuiteRun >> isExpected: aCase [
 	^ (answers at: aCase) = aCase expected
 ]
 
+{ #category : 'testing' }
+XSSuiteRun >> isWhole [
+	"Answer whether all tests of the suite belong to me, and not only a part."
+
+	^ cases size = suite cases size
+]
+
 { #category : 'running' }
 XSSuiteRun >> linkLocator [
 	"The schema of the suite's own descriptions imports the one of XLink from the network. This is a small one with the attributes that it uses."
@@ -136,16 +144,23 @@ XSSuiteRun >> linkLocator [
 		  yourself
 ]
 
-{ #category : 'running' }
+{ #category : 'private' }
 XSSuiteRun >> loaderFor: aCollection [
-	"Answer a loader that has read these schema documents. The files of the suite are the only ones that it can use, and nothing comes from the network."
+	"Answer a loader that has read these schema documents."
 
 	| loader |
 	loader := XSSchemaLoader new
-		          locator: (XSFileLocator new root: suite directory) , self linkLocator;
+		          locator: self locator;
 		          yourself.
 	aCollection do: [ :each | loader loadAt: (self addressOf: each) ].
 	^ loader
+]
+
+{ #category : 'private' }
+XSSuiteRun >> locator [
+	"The files of the suite are the only ones that it can use, and nothing comes from the network."
+
+	^ locator ifNil: [ locator := (XSExactFileLocator root: suite directory) , self linkLocator ]
 ]
 
 { #category : 'running' }
