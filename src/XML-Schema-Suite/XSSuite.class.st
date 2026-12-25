@@ -26,6 +26,24 @@ XSSuite class >> in: aFileReference [
 		  yourself
 ]
 
+{ #category : 'private' }
+XSSuite >> caseFor: aNode of: aGroup of: aSet in: aFolder [
+
+	^ XSSuiteCase new
+		  set: (aSet at: 'name');
+		  contributor: (aSet at: 'contributor');
+		  group: (aGroup at: 'name');
+		  name: (aNode at: 'name');
+		  kind: (aNode localName allButLast: 4);
+		  documents: (self documentsOf: aNode in: aFolder);
+		  status: ((aNode childNamed: 'current') ifNotNil: [ :current | current at: 'status' ] ifNil: [ 'none' ]);
+		  expected: (({
+				    aSet.
+				    aGroup.
+				    aNode } allSatisfy: [ :each | self holds: each ]) ifTrue: [ self expectedOf: aNode ]);
+		  yourself
+]
+
 { #category : 'accessing' }
 XSSuite >> cases [
 	"All tests, in the order of the suite."
@@ -91,26 +109,19 @@ XSSuite >> readCases [
 XSSuite >> readGroup: aGroup of: aSet in: aFolder into: aCollection [
 	"The schema of a group also serves the documents of the group."
 
-	| schemas |
-	schemas := #(  ).
+	| schemaCase |
+	schemaCase := nil.
 	aGroup children do: [ :node |
 			(#( 'schemaTest' 'instanceTest' ) includes: node localName) ifTrue: [
 					| case |
-					case := XSSuiteCase new.
-					case
-						set: (aSet at: 'name');
-						contributor: (aSet at: 'contributor');
-						group: (aGroup at: 'name');
-						name: (node at: 'name');
-						kind: (node localName allButLast: 4);
-						documents: (self documentsOf: node in: aFolder).
-					case isSchema ifTrue: [ schemas := case documents ].
-					case schemaDocuments: schemas.
-					case status: ((node childNamed: 'current') ifNotNil: [ :current | current at: 'status' ] ifNil: [ 'none' ]).
-					({
-						 aSet.
-						 aGroup.
-						 node } allSatisfy: [ :each | self holds: each ]) ifTrue: [ case expected: (self expectedOf: node) ].
+					case := self
+						        caseFor: node
+						        of: aGroup
+						        of: aSet
+						        in: aFolder.
+					case isSchema
+						ifTrue: [ schemaCase := case ]
+						ifFalse: [ case schemaCase: schemaCase ].
 					aCollection add: case ] ]
 ]
 

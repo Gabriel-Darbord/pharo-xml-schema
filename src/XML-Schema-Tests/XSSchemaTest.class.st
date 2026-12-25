@@ -41,7 +41,7 @@ XSSchemaTest >> refuse: aString for: aRule [
 	self
 		should: [ self schemaWith: aString ]
 		raise: XSInvalidSchema
-		withExceptionDo: [ :error | self assert: (error problems collect: [ :each | each rule ]) asSet asArray equals: { aRule } ]
+		withExceptionDo: [ :error | self assert: (error problems collect: [ :each | each rule ] as: Set) asArray equals: { aRule } ]
 ]
 
 { #category : 'helpers' }

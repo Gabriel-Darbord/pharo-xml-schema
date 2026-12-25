@@ -42,7 +42,7 @@ XSAttributeGroup >> problemAsRestrictionOf: aGroup [
 				^ XSProblem rule: 'derivation-ok-restriction.3' reason: ('The attribute {1} is required in the base' format: { base name }) ] ].
 	uses do: [ :use | (self problemOf: use against: aGroup) ifNotNil: [ :problem | ^ problem ] ].
 	wildcard ifNil: [ ^ nil ].
-	(aGroup wildcard notNil and: [ wildcard constraint isSubsetOf: aGroup wildcard constraint ]) ifFalse: [
+	(aGroup wildcard isNotNil and: [ wildcard constraint isSubsetOf: aGroup wildcard constraint ]) ifFalse: [
 		^ XSProblem rule: 'derivation-ok-restriction.4.2' reason: 'The wildcard allows more attributes than the base' ].
 	^ wildcard strength < aGroup wildcard strength ifTrue: [
 		  XSProblem rule: 'derivation-ok-restriction.4.3' reason: 'The wildcard checks less than the one of the base' ]
@@ -53,7 +53,7 @@ XSAttributeGroup >> problemOf: aUse against: aGroup [
 
 	| base fixed |
 	base := aGroup uses at: aUse name ifAbsent: [
-			        ^ (aGroup wildcard notNil and: [ aGroup wildcard allows: aUse name ]) ifFalse: [
+			        ^ (aGroup wildcard isNotNil and: [ aGroup wildcard allows: aUse name ]) ifFalse: [
 				          XSProblem rule: 'derivation-ok-restriction.2.2' reason: ('The base allows no attribute {1}' format: { aUse name }) ] ].
 	base == aUse ifTrue: [ ^ nil ].
 	(aUse type isDerivedFrom: base type excluding: #(  )) ifFalse: [
@@ -62,7 +62,7 @@ XSAttributeGroup >> problemOf: aUse against: aGroup [
 				  reason: ('The type of the attribute {1} does not derive from its type in the base' format: { aUse name }) ].
 	fixed := base constraint.
 	(fixed isNil or: [
-		 fixed isFixed not or: [ aUse constraint notNil and: [ aUse constraint isFixed and: [ aUse constraint hasSameValueAs: fixed ] ] ] ])
+		 fixed isFixed not or: [ aUse constraint isNotNil and: [ aUse constraint isFixed and: [ aUse constraint hasSameValueAs: fixed ] ] ] ])
 		ifTrue: [ ^ nil ].
 	^ XSProblem
 		  rule: 'derivation-ok-restriction.2.1.3'

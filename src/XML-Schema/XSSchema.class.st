@@ -136,7 +136,7 @@ XSSchema >> initialize [
 XSSchema >> namespaces [
 	"Answer the target namespaces of my documents."
 
-	^ (documents collect: [ :each | each targetNamespace ]) asSet
+	^ documents collect: [ :each | each targetNamespace ] as: Set
 ]
 
 { #category : 'accessing' }
@@ -170,4 +170,25 @@ XSSchema >> typeNamed: aStringOrName [
 XSSchema >> types [
 
 	^ types
+]
+
+{ #category : 'validating' }
+XSSchema >> validate: aSource [
+	"Validate the document in a string, in bytes or in a stream. Answer an XSReport with all errors."
+
+	^ (XSValidator on: self) validate: aSource
+]
+
+{ #category : 'validating' }
+XSSchema >> validateFile: aFileReference [
+	"Validate the document in a file while it is read, so that it can be large. Answer an XSReport with all errors."
+
+	^ (XSValidator on: self) validateFile: aFileReference
+]
+
+{ #category : 'validating' }
+XSSchema >> validateTree: aNode [
+	"Validate a document or an element of XMLParser. The answer, an XSTreeReport, also has the types and the values of its elements."
+
+	^ (XSValidator on: self) validateTree: aNode
 ]

@@ -13,6 +13,13 @@ Class {
 	#tag : 'Reading'
 }
 
+{ #category : 'accessing' }
+XSTokenizer >> column [
+	"The column where the reader is now."
+
+	^ streamReader currentColumnNumber
+]
+
 { #category : 'initialization' }
 XSTokenizer >> initialize [
 
@@ -21,7 +28,14 @@ XSTokenizer >> initialize [
 	tagColumn := 1
 ]
 
-{ #category : 'parsing' }
+{ #category : 'accessing' }
+XSTokenizer >> line [
+	"The line where the reader is now."
+
+	^ streamReader currentLineNumber
+]
+
+{ #category : 'tokenizing' }
 XSTokenizer >> nextTag [
 	"The character < is read already, so the column of the reader, which counts from zero, is the place of it."
 

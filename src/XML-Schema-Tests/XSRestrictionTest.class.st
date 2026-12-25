@@ -14,9 +14,9 @@ XSRestrictionTest >> assertAmbiguous: aBoolean content: aString [
 
 	| rule |
 	rule := [
-		        XSSchema fromString:
-			        '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:complexType name="c">' , aString
-			        , '</xs:complexType></xs:schema>'.
+		        XSSchema fromString: (String streamContents: [ :stream |
+					         stream << '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:complexType name="c">' << aString
+					         << '</xs:complexType></xs:schema>' ]).
 		        nil ]
 		        on: XSInvalidSchema
 		        do: [ :error | error problems first rule ].

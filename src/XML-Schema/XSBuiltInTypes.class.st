@@ -258,7 +258,7 @@ XSBuiltInTypes class >> primitiveTypes [
 	^ result
 ]
 
-{ #category : 'initialization' }
+{ #category : 'class initialization' }
 XSBuiltInTypes class >> reset [
 
 	<script>

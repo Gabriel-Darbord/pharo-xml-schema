@@ -108,7 +108,7 @@ XSParticle >> label [
 
 	self kind = 'element' ifTrue: [ ^ 'the element ' , term name localName ].
 	self kind = 'any' ifTrue: [ ^ 'a wildcard' ].
-	^ 'the ' , self kind , ' group'
+	^ String streamContents: [ :stream | stream << 'the ' << self kind << ' group' ]
 ]
 
 { #category : 'enumerating' }

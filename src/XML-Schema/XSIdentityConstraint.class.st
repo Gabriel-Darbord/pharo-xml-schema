@@ -27,6 +27,13 @@ XSIdentityConstraint >> fields: anObject [
 ]
 
 { #category : 'testing' }
+XSIdentityConstraint >> isKey [
+	"Answer whether every field needs a value."
+
+	^ false
+]
+
+{ #category : 'testing' }
 XSIdentityConstraint >> isKeyref [
 
 	^ false

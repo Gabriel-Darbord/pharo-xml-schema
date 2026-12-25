@@ -8,3 +8,9 @@ Class {
 	#package : 'XML-Schema',
 	#tag : 'Identity'
 }
+
+{ #category : 'testing' }
+XSKey >> isKey [
+
+	^ true
+]

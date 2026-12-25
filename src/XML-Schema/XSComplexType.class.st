@@ -71,6 +71,13 @@ XSComplexType >> block: anObject [
 ]
 
 { #category : 'accessing' }
+XSComplexType >> contentModel [
+	"The automaton of my content. It is made for the first element of mine in a document."
+
+	^ contentModel ifNil: [ contentModel := XSContentModel for: particle ]
+]
+
+{ #category : 'accessing' }
 XSComplexType >> derivation [
 
 	^ derivation
@@ -99,7 +106,7 @@ XSComplexType >> initialize [
 	attributeUses := OrderedDictionary new
 ]
 
-{ #category : 'accessing' }
+{ #category : 'testing' }
 XSComplexType >> isAbstract [
 
 	^ isAbstract

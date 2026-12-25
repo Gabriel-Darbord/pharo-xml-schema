@@ -52,7 +52,7 @@ XSSchemaBuilder >> attributeFrom: aNode named: anXSName [
 
 { #category : 'declarations' }
 XSSchemaBuilder >> attributeUseFrom: aNode [
-	"Answer the use of an attribute in a complex type or in a group, or nil when aNode is wrong."
+	"Answer the use of an attribute in a complex type or in a group, or nil when aNode is wrong. The default or fixed value of a local attribute belongs to its use, not to its declaration."
 
 	| use |
 	self checkAttributeUse: aNode.
@@ -65,7 +65,12 @@ XSSchemaBuilder >> attributeUseFrom: aNode [
 				use constraint: (self constraintFrom: aNode for: use type rule: 'a-props-correct').
 				self checkFixedValueOf: use at: aNode ]
 		ifFalse: [
-		use declaration: (self attributeFrom: aNode named: (self localNameOf: aNode ifQualified: aNode document qualifiesAttributes)) ].
+				| declaration |
+				declaration := self attributeFrom: aNode named: (self localNameOf: aNode ifQualified: aNode document qualifiesAttributes).
+				use
+					declaration: declaration;
+					constraint: declaration constraint.
+				declaration constraint: nil ].
 	^ use
 ]
 
@@ -111,7 +116,7 @@ XSSchemaBuilder >> checkAttributeUse: aNode [
 
 	(aNode has: 'ref') = (aNode has: 'name') ifTrue: [
 		self problem: 'src-attribute.3.1' reason: 'An attribute needs either the attribute name or the attribute ref' node: aNode ].
-	((aNode has: 'ref') and: [ (aNode has: 'type') or: [ (aNode has: 'form') or: [ (aNode childNamed: 'simpleType') notNil ] ] ])
+	((aNode has: 'ref') and: [ (aNode has: 'type') or: [ (aNode has: 'form') or: [ (aNode childNamed: 'simpleType') isNotNil ] ] ])
 		ifTrue: [ self problem: 'src-attribute.3.2' reason: 'A reference to an attribute cannot have a type or a form' node: aNode ].
 	((aNode has: 'default') and: [ (aNode at: 'use' ifAbsent: [ 'optional' ]) ~= 'optional' ]) ifTrue: [
 		self problem: 'src-attribute.2' reason: 'Only an optional attribute can have a default value' node: aNode ]
@@ -162,7 +167,7 @@ XSSchemaBuilder >> checkRedefinedType: aDefinition [
 	| type original |
 	type := aDefinition component.
 	original := aDefinition original component.
-	(type notNil and: [ type baseType == original and: [ original notNil ] ]) ifFalse: [
+	(type isNotNil and: [ type baseType == original and: [ original isNotNil ] ]) ifFalse: [
 			self
 				problem: 'src-redefine.5'
 				reason: ('The type {1} has to derive from the type that it redefines' format: { aDefinition name })
@@ -336,7 +341,7 @@ XSSchemaBuilder >> elementFrom: aNode named: anXSName [
 			           (self derivationsIn: (aNode at: 'final' ifAbsent: [ document finalDefault ]) from: #( 'extension' 'restriction' ));
 		           constraint: (self constraintFrom: aNode ifBoth: 'src-element.1');
 		           yourself.
-	((aNode has: 'type') and: [ (aNode childNamed: 'simpleType') notNil or: [ (aNode childNamed: 'complexType') notNil ] ]) ifTrue: [
+	((aNode has: 'type') and: [ (aNode childNamed: 'simpleType') isNotNil or: [ (aNode childNamed: 'complexType') isNotNil ] ]) ifTrue: [
 		self problem: 'src-element.3' reason: 'An element can have the attribute type or a child with a type, but not both' node: aNode ].
 	(aNode has: 'substitutionGroup') ifTrue: [
 		element head: (self componentNamed: (aNode at: 'substitutionGroup') kind: 'element' at: aNode) ].
@@ -411,7 +416,7 @@ XSSchemaBuilder >> innerParticleFrom: aNode [
 
 	| particle |
 	particle := self particleFrom: aNode.
-	(particle notNil and: [ particle kind = 'all' ]) ifTrue: [
+	(particle isNotNil and: [ particle kind = 'all' ]) ifTrue: [
 		self problem: 'cos-all-limited.1.2' reason: 'The group all has to be the whole content of a type' node: aNode ].
 	^ particle
 ]
@@ -453,7 +458,7 @@ XSSchemaBuilder >> localElementFrom: aNode [
 			^ nil ].
 	(aNode has: 'ref') ifFalse: [
 		^ self elementFrom: aNode named: (self localNameOf: aNode ifQualified: aNode document qualifiesElements) ].
-	((#( 'nillable' 'default' 'fixed' 'form' 'block' 'type' ) anySatisfy: [ :each | aNode has: each ]) or: [ aNode contents notEmpty ])
+	((#( 'nillable' 'default' 'fixed' 'form' 'block' 'type' ) anySatisfy: [ :each | aNode has: each ]) or: [ aNode contents isNotEmpty ])
 		ifTrue: [
 				self
 					problem: 'src-element.2.2'
@@ -505,7 +510,7 @@ XSSchemaBuilder >> particleFrom: aNode [
 	min := (aNode at: 'minOccurs' ifAbsent: [ '1' ]) asInteger.
 	max := aNode at: 'maxOccurs' ifAbsent: [ '1' ].
 	max := max = 'unbounded' ifFalse: [ max asInteger ].
-	(max notNil and: [ min > max ]) ifTrue: [
+	(max isNotNil and: [ min > max ]) ifTrue: [
 		self problem: 'p-props-correct.2.1' reason: 'minOccurs is greater than maxOccurs' node: aNode ].
 	term := (self termFrom: aNode) ifNil: [ ^ nil ].
 	max = 0 ifTrue: [ ^ nil ].

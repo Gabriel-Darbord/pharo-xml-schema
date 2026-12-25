@@ -71,13 +71,13 @@ XSContentHandler >> context [
 	^ context
 ]
 
-{ #category : 'private' }
+{ #category : 'defaults' }
 XSContentHandler >> driverClass [
 
 	^ XSParserDriver
 ]
 
-{ #category : 'reading' }
+{ #category : 'handling' }
 XSContentHandler >> endElement: anXSName [
 
 	self subclassResponsibility
@@ -105,7 +105,7 @@ XSContentHandler >> initialize [
 	names := Dictionary new
 ]
 
-{ #category : 'private' }
+{ #category : 'initialization' }
 XSContentHandler >> initializeParser: aParser [
 
 	super initializeParser: aParser.
@@ -137,7 +137,7 @@ XSContentHandler >> on: aStream [
 	self documentReadLimit: nil
 ]
 
-{ #category : 'reading' }
+{ #category : 'handling' }
 XSContentHandler >> startElement: anXSName attributes: anArray [
 
 	self subclassResponsibility
@@ -160,7 +160,7 @@ XSContentHandler >> startPrefixMapping: aPrefix uri: aString [
 	pending at: aPrefix put: aString
 ]
 
-{ #category : 'reading' }
+{ #category : 'handling' }
 XSContentHandler >> text: aString [
 
 	self subclassResponsibility

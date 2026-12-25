@@ -79,6 +79,13 @@ XSWhiteSpaceFacet >> normalize: aString [
 	^ self collapse: aString
 ]
 
+{ #category : 'explaining' }
+XSWhiteSpaceFacet >> reasonFor: aSimpleValue [
+	"I change values and accept each of them."
+
+	^ self shouldNotImplement
+]
+
 { #category : 'normalizing' }
 XSWhiteSpaceFacet >> rebuildCollapsed: aString [
 

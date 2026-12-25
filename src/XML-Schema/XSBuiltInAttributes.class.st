@@ -14,6 +14,13 @@ Class {
 	#tag : 'Components'
 }
 
+{ #category : 'testing' }
+XSBuiltInAttributes class >> isInstanceAttribute: anXSName [
+	"Answer whether this is one of the four attributes that every element may have, such as xsi:type."
+
+	^ anXSName namespace = XSName instanceNamespace and: [ (self named: anXSName) isNotNil ]
+]
+
 { #category : 'accessing' }
 XSBuiltInAttributes class >> named: anXSName [
 	"Answer the declaration, or nil."
@@ -46,7 +53,7 @@ XSBuiltInAttributes class >> newAttributes [
 	^ result
 ]
 
-{ #category : 'initialization' }
+{ #category : 'class initialization' }
 XSBuiltInAttributes class >> reset [
 
 	<script>

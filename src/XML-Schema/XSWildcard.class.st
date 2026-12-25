@@ -33,6 +33,15 @@ XSWildcard >> constraint: anObject [
 	constraint := anObject
 ]
 
+{ #category : 'validating' }
+XSWildcard >> declare: anAssessment [
+	"An element of a document stands where I am. The schema may have a declaration for it."
+
+	self isSkip
+		ifTrue: [ anAssessment beSkipped ]
+		ifFalse: [ anAssessment beStrict: self isStrict ]
+]
+
 { #category : 'initialization' }
 XSWildcard >> initialize [
 
@@ -89,12 +98,7 @@ XSWildcard >> leavesOf: aParticle do: aBlock [
 XSWildcard >> printOn: aStream [
 
 	super printOn: aStream.
-	aStream
-		<< '(';
-		<< constraint label;
-		<< ', ';
-		<< processContents;
-		<< ')'
+	aStream << '(' << constraint label << ', ' << processContents << ')'
 ]
 
 { #category : 'accessing' }

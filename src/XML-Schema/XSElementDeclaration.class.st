@@ -57,6 +57,13 @@ XSElementDeclaration >> declarations [
 		  ifFalse: [ { self } , substitutes values ]
 ]
 
+{ #category : 'validating' }
+XSElementDeclaration >> declare: anAssessment [
+	"An element of a document stands where I am. It belongs to me or to a member of my substitution group."
+
+	anAssessment declaration: (self declarationFor: anAssessment name)
+]
+
 { #category : 'accessing' }
 XSElementDeclaration >> final [
 

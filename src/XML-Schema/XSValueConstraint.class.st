@@ -61,7 +61,7 @@ XSValueConstraint >> printOn: aStream [
 		nextPut: $)
 ]
 
-{ #category : 'accessing' }
+{ #category : 'evaluating' }
 XSValueConstraint >> value [
 
 	^ value

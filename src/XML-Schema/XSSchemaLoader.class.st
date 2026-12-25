@@ -44,7 +44,7 @@ XSSchemaLoader >> addDocument: aNode at: aString namespace: aNamespace [
 			             uri: aString;
 			             root: aNode;
 			             targetNamespace: aNamespace;
-			             isChameleon: (aNamespace notEmpty and: [ (aNode has: 'targetNamespace') not ]);
+			             isChameleon: (aNamespace isNotEmpty and: [ (aNode has: 'targetNamespace') not ]);
 			             yourself).
 	XSSchemaGrammar default check: aNode ifInvalid: [ :node :rule :reason | self problem: rule reason: reason node: node ].
 	(aNode at: 'targetNamespace') = '' ifTrue: [ self problem: 'sch-props-correct.1' reason: 'The empty string is no target namespace. Leave the attribute out instead' node: aNode ].
@@ -185,6 +185,29 @@ XSSchemaLoader >> loadAt: aString namespace: aNamespace [
 					           yourself).
 			          ^ self ].
 	self load: source at: aString
+]
+
+{ #category : 'loading' }
+XSSchemaLoader >> loadHint: aLocation for: aNamespace at: aString [
+
+	| uri source root |
+	uri := XSUri resolve: aLocation against: aString.
+	source := (self contentsAt: uri namespace: aNamespace) ifNil: [ ^ self ].
+	root := (self read: source at: uri) ifNil: [ ^ self ].
+	(root at: 'targetNamespace' ifAbsent: [ '' ]) = aNamespace ifTrue: [ self addDocument: root at: uri namespace: aNamespace ]
+]
+
+{ #category : 'loading' }
+XSSchemaLoader >> loadHintsIn: aSource at: aString [
+	"Read the schema documents that an XML document names in xsi:schemaLocation and xsi:noNamespaceSchemaLocation. aString is the address of the document. The first hint for a namespace counts, and a namespace that I know already needs none. A hint that leads to nothing is no error.
+	Call this only for documents that you trust to name their own schema."
+
+	| handler |
+	handler := XSHintHandler read: aSource.
+	handler problems do: [ :each | problems add: (each uri: aString) ].
+	handler hints do: [ :each |
+			(documents anySatisfy: [ :document | document targetNamespace = each key ]) ifFalse: [
+				self loadHint: each value for: each key at: aString ] ]
 ]
 
 { #category : 'accessing' }

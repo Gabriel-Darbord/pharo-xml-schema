@@ -80,9 +80,16 @@ XSPathBranch >> isDeep: anObject [
 XSPathBranch >> matches: aCollection [
 	"Answer whether my steps lead along the names of aCollection, up to its last one."
 
+	^ self matches: aCollection after: 0
+]
+
+{ #category : 'testing' }
+XSPathBranch >> matches: aCollection after: anInteger [
+	"Answer whether my steps lead along the names of aCollection, up to its last one. The first names do not count, as many as anInteger says."
+
 	| offset |
 	offset := aCollection size - steps size.
-	(offset = 0 or: [ isDeep and: [ offset > 0 ] ]) ifFalse: [ ^ false ].
+	(offset = anInteger or: [ isDeep and: [ offset > anInteger ] ]) ifFalse: [ ^ false ].
 	steps withIndexDo: [ :each :index | (each matches: (aCollection at: offset + index)) ifFalse: [ ^ false ] ].
 	^ true
 ]

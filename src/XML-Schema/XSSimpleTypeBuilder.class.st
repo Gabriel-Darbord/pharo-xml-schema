@@ -18,10 +18,10 @@ XSSimpleTypeBuilder >> boundFrom: aNode for: aType [
 	^ aType typedValueFrom: literal in: aNode context ifInvalid: [ :rule :reason |
 			  known := aType facetNamed: aNode localName.
 			  builtIn := aType.
-			  [ builtIn name notNil and: [ builtIn name namespace = XSName schemaNamespace ] ] whileFalse: [ builtIn := builtIn baseType ].
+			  [ builtIn name isNotNil and: [ builtIn name namespace = XSName schemaNamespace ] ] whileFalse: [ builtIn := builtIn baseType ].
 			  value := builtIn typedValueFrom: literal in: aNode context ifInvalid: [ :aRule :aReason | nil ].
 			  ((aNode localName includesSubstring: 'Exclusive') and: [
-				   value notNil and: [ known notNil and: [ known value value = value value ] ] ])
+				   value isNotNil and: [ known isNotNil and: [ known value value = value value ] ] ])
 				  ifTrue: [ value ]
 				  ifFalse: [
 						  builder

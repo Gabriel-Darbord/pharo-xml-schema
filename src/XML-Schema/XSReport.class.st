@@ -1,0 +1,58 @@
+"
+I am the result of a validation. My problems are all errors of the document, each one as an XSProblem with its place, its rule and its reason.
+
+	(schema validate: '<order/>') isValid
+"
+Class {
+	#name : 'XSReport',
+	#superclass : 'Object',
+	#instVars : [
+		'uri',
+		'problems'
+	],
+	#category : 'XML-Schema-Validation',
+	#package : 'XML-Schema',
+	#tag : 'Validation'
+}
+
+{ #category : 'testing' }
+XSReport >> isValid [
+
+	^ problems isEmpty
+]
+
+{ #category : 'printing' }
+XSReport >> printOn: aStream [
+
+	super printOn: aStream.
+	aStream nextPut: $(.
+	problems ifEmpty: [ aStream nextPutAll: 'valid' ] ifNotEmpty: [
+			aStream
+				print: problems size;
+				nextPutAll: ' problems' ].
+	aStream nextPut: $)
+]
+
+{ #category : 'accessing' }
+XSReport >> problems [
+
+	^ problems
+]
+
+{ #category : 'accessing' }
+XSReport >> problems: aCollection [
+
+	problems := aCollection asArray
+]
+
+{ #category : 'accessing' }
+XSReport >> uri [
+
+	^ uri
+]
+
+{ #category : 'accessing' }
+XSReport >> uri: anObject [
+
+	uri := anObject
+]

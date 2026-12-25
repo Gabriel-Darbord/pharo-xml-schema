@@ -33,7 +33,10 @@ XSPath class >> field: aString in: aContext [
 { #category : 'private' }
 XSPath class >> fieldSyntax [
 
-	^ fieldSyntax ifNil: [ fieldSyntax := self syntaxWithLast: self stepPattern , '|(@|attribute\s*::)\s*' , self nameTestPattern ]
+	^ fieldSyntax ifNil: [
+			  fieldSyntax := self syntaxWithLast:
+				                 (String streamContents: [ :stream |
+					                  stream << self stepPattern << '|(@|attribute\s*::)\s*' << self nameTestPattern ]) ]
 ]
 
 { #category : 'private' }
@@ -42,7 +45,7 @@ XSPath class >> nameTestPattern [
 	^ '(\*|[\i-[:]][\c-[:]]*(:(\*|[\i-[:]][\c-[:]]*))?)'
 ]
 
-{ #category : 'initialization' }
+{ #category : 'class initialization' }
 XSPath class >> reset [
 
 	<script>
@@ -69,14 +72,15 @@ XSPath class >> selectorSyntax [
 { #category : 'private' }
 XSPath class >> stepPattern [
 
-	^ '(\.|(child\s*::\s*)?' , self nameTestPattern , ')'
+	^ String streamContents: [ :stream | stream << '(\.|(child\s*::\s*)?' << self nameTestPattern << ')' ]
 ]
 
 { #category : 'private' }
 XSPath class >> syntaxWithLast: aString [
 	"Answer the pattern for one alternative of a path whose last step matches the pattern aString."
 
-	^ XSRegex on: '\s*(\.\s*//\s*)?(' , self stepPattern , '\s*/\s*)*(' , aString , ')\s*'
+	^ XSRegex on:
+		  (String streamContents: [ :stream | stream << '\s*(\.\s*//\s*)?(' << self stepPattern << '\s*/\s*)*(' << aString << ')\s*' ])
 ]
 
 { #category : 'accessing' }

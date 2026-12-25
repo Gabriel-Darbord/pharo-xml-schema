@@ -23,7 +23,7 @@ XSNodeReader class >> read: aSource [
 	^ (self reading: aSource) parseDocument root
 ]
 
-{ #category : 'reading' }
+{ #category : 'handling' }
 XSNodeReader >> endElement: anXSName [
 
 	current := current parent
@@ -35,7 +35,7 @@ XSNodeReader >> root [
 	^ root
 ]
 
-{ #category : 'reading' }
+{ #category : 'handling' }
 XSNodeReader >> startElement: anXSName attributes: anArray [
 
 	| node |
@@ -50,7 +50,7 @@ XSNodeReader >> startElement: anXSName attributes: anArray [
 	current := node
 ]
 
-{ #category : 'reading' }
+{ #category : 'handling' }
 XSNodeReader >> text: aString [
 
 	(aString allSatisfy: [ :each | each isSeparator ]) ifFalse: [ current hasText: true ]

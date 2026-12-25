@@ -13,9 +13,9 @@ Class {
 		'name',
 		'kind',
 		'documents',
-		'schemaDocuments',
 		'expected',
-		'status'
+		'status',
+		'schemaCase'
 	],
 	#category : 'XML-Schema-Suite-Running',
 	#package : 'XML-Schema-Suite',
@@ -68,6 +68,13 @@ XSSuiteCase >> group [
 XSSuiteCase >> group: anObject [
 
 	group := anObject
+]
+
+{ #category : 'accessing' }
+XSSuiteCase >> hasValidSchema [
+	"Answer whether the suite says that the schema of my document is right."
+
+	^ schemaCase isNotNil and: [ schemaCase expected = 'valid' ]
 ]
 
 { #category : 'testing' }
@@ -138,15 +145,22 @@ XSSuiteCase >> reasonApart [
 ]
 
 { #category : 'accessing' }
-XSSuiteCase >> schemaDocuments [
+XSSuiteCase >> schemaCase [
+	"The test of the schema that my document belongs to, or nil when the document names its schema itself."
 
-	^ schemaDocuments
+	^ schemaCase
 ]
 
 { #category : 'accessing' }
-XSSuiteCase >> schemaDocuments: anObject [
+XSSuiteCase >> schemaCase: aCase [
 
-	schemaDocuments := anObject
+	schemaCase := aCase
+]
+
+{ #category : 'accessing' }
+XSSuiteCase >> schemaDocuments [
+
+	^ schemaCase ifNil: [ #(  ) ] ifNotNil: [ schemaCase documents ]
 ]
 
 { #category : 'accessing' }

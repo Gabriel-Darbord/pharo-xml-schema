@@ -14,7 +14,7 @@ Class {
 	#tag : 'Reading'
 }
 
-{ #category : 'handling' }
+{ #category : 'private' }
 XSParserDriver >> handleReservedAttributes: aDictionary [
 
 	| base |
@@ -35,7 +35,7 @@ XSParserDriver >> tokenizer [
 	^ tokenizer
 ]
 
-{ #category : 'private' }
+{ #category : 'defaults' }
 XSParserDriver >> tokenizerClass [
 
 	^ XSTokenizer

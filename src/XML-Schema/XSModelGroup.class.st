@@ -60,9 +60,7 @@ XSModelGroup >> particles: anObject [
 { #category : 'printing' }
 XSModelGroup >> printOn: aStream [
 
-	aStream
-		<< self kind;
-		<< '['.
+	aStream << self kind << '['.
 	particles do: [ :each | aStream print: each term ] separatedBy: [ aStream space ].
 	aStream nextPut: $]
 ]

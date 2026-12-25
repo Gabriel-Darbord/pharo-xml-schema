@@ -27,7 +27,7 @@ XSSchemaGrammar class >> default [
 	^ default ifNil: [ default := self new ]
 ]
 
-{ #category : 'initialization' }
+{ #category : 'class initialization' }
 XSSchemaGrammar class >> reset [
 
 	<script>
@@ -186,11 +186,11 @@ XSSchemaGrammar >> definitionTable [
 		  {
 			  'topComplexType'.
 			  'name:NCName! abstract:boolean final:derivation block:derivation mixed:boolean'.
-			  ('annotation?, (simpleContent | complexContent | (' , model , '))') }.
+			  (String streamContents: [ :stream | stream << 'annotation?, (simpleContent | complexContent | (' << model << '))' ]) }.
 		  {
 			  'complexType'.
 			  'mixed:boolean'.
-			  ('annotation?, (simpleContent | complexContent | (' , model , '))') }.
+			  (String streamContents: [ :stream | stream << 'annotation?, (simpleContent | complexContent | (' << model << '))' ]) }.
 		  { 'simpleContent'. ''. 'annotation?, (restriction:simpleContentRestriction | extension:simpleContentExtension)' }.
 		  { 'complexContent'. 'mixed:boolean'. 'annotation?, (restriction:complexContentDerivation | extension:complexContentDerivation)' }.
 		  {
@@ -200,7 +200,7 @@ XSSchemaGrammar >> definitionTable [
 		  {
 			  'simpleContentRestriction'.
 			  'base:QName!'.
-			  ('annotation?, simpleType?, ' , self facetSyntax , ', ' , attributes) }.
+			  (String streamContents: [ :stream | stream << 'annotation?, simpleType?, ' << self facetSyntax << ', ' << attributes ]) }.
 		  {
 			  'simpleContentExtension'.
 			  'base:QName!'.
@@ -265,9 +265,10 @@ XSSchemaGrammar >> facetTable [
 			  each = 'whiteSpace' ifTrue: [ value := 'whiteSpaceValue' ].
 			  {
 				  each.
-				  ('value:' , value , '!' , ((#( 'enumeration' 'pattern' ) includes: each)
-					    ifTrue: [ '' ]
-					    ifFalse: [ ' fixed:boolean' ])).
+				  (String streamContents: [ :stream |
+						   stream << 'value:' << value << '!' << ((#( 'enumeration' 'pattern' ) includes: each)
+							    ifTrue: [ '' ]
+							    ifFalse: [ ' fixed:boolean' ]) ]).
 				  'annotation?' } ]
 ]
 
