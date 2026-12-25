@@ -150,11 +150,11 @@ XSSchema >> printOn: aStream [
 
 	super printOn: aStream.
 	aStream
-		nextPut: $(;
+		nextPutAll: '(elements: ';
 		print: elements size;
-		nextPutAll: ' elements, ';
+		nextPutAll: ', types: ';
 		print: types size;
-		nextPutAll: ' types)'
+		nextPut: $)
 ]
 
 { #category : 'accessing' }

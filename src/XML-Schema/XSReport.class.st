@@ -8,7 +8,8 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'uri',
-		'problems'
+		'problems',
+		'source'
 	],
 	#category : 'XML-Schema-Validation',
 	#package : 'XML-Schema',
@@ -43,6 +44,19 @@ XSReport >> problems [
 XSReport >> problems: aCollection [
 
 	problems := aCollection asArray
+]
+
+{ #category : 'accessing' }
+XSReport >> source [
+	"The document: a string, bytes or a file. It is nil for a tree, and for a stream, which can be read only once."
+
+	^ source
+]
+
+{ #category : 'accessing' }
+XSReport >> source: anObject [
+
+	source := anObject
 ]
 
 { #category : 'accessing' }

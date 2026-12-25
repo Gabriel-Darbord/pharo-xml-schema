@@ -256,14 +256,21 @@ XSValidator >> validate: aSource [
 	self reset.
 	self read: aSource.
 	^ self report
+		  source: (aSource isStream ifFalse: [ aSource ]);
+		  yourself
 ]
 
 { #category : 'validating' }
 XSValidator >> validateFile: aFileReference [
 	"Validate the document in a file while it is read. Answer an XSReport."
 
+	| before |
+	before := uri.
 	uri := aFileReference pathString.
-	^ aFileReference binaryReadStreamDo: [ :stream | self validate: stream ]
+	^ [
+	  (aFileReference binaryReadStreamDo: [ :stream | self validate: stream ])
+		  source: aFileReference;
+		  yourself ] ensure: [ uri := before ]
 ]
 
 { #category : 'validating' }

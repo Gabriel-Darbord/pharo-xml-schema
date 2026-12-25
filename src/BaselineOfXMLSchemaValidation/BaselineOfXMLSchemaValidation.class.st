@@ -23,11 +23,13 @@ BaselineOfXMLSchemaValidation >> baseline: spec [
 			self xmlParser: spec.
 			spec
 				package: 'XML-Schema' with: [ spec requires: #( 'XMLParser' ) ];
+				package: 'XML-Schema-Tools' with: [ spec requires: #( 'XML-Schema' ) ];
 				package: 'XML-Schema-Suite' with: [ spec requires: #( 'XML-Schema' ) ];
-				package: 'XML-Schema-Tests' with: [ spec requires: #( 'XML-Schema' ) ];
+				package: 'XML-Schema-Tests' with: [ spec requires: #( 'XML-Schema-Tools' ) ];
 				group: 'Core' with: #( 'XML-Schema' );
+				group: 'Tools' with: #( 'Core' 'XML-Schema-Tools' );
 				group: 'Suite' with: #( 'Core' 'XML-Schema-Suite' );
-				group: 'Tests' with: #( 'Core' 'XML-Schema-Tests' );
+				group: 'Tests' with: #( 'Tools' 'XML-Schema-Tests' );
 				group: 'default' with: #( 'Tests' ) ]
 ]
 
