@@ -15,6 +15,18 @@ Class {
 }
 
 { #category : 'accessing' }
+XSType >> attributeUses [
+
+	self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+XSType >> attributeWildcard [
+
+	self subclassResponsibility
+]
+
+{ #category : 'accessing' }
 XSType >> baseType [
 	"The type I derive from. The type anyType is its own base type."
 
@@ -25,6 +37,41 @@ XSType >> baseType [
 XSType >> baseType: aType [
 
 	baseType := aType
+]
+
+{ #category : 'accessing' }
+XSType >> block [
+
+	self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+XSType >> blocksUpTo: aType [
+	"Answer what aType and the types between me and aType forbid with their attribute block."
+
+	| result type |
+	result := Set new.
+	type := self.
+	[ type == aType or: [ type isAnyType ] ] whileFalse: [
+			type := type baseType.
+			result addAll: type block ].
+	^ result
+]
+
+{ #category : 'accessing' }
+XSType >> derivation [
+	"How I derive from my base type: one of extension, restriction, list and union."
+
+	self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+XSType >> derivationsUpTo: aType [
+	"Answer the ways of derivation on the path from me up to aType."
+
+	^ (self == aType or: [ self isAnyType ])
+		  ifTrue: [ #(  ) ]
+		  ifFalse: [ (self baseType derivationsUpTo: aType) copyWith: self derivation ]
 ]
 
 { #category : 'accessing' }
@@ -40,11 +87,30 @@ XSType >> final: aCollection [
 	final := aCollection
 ]
 
+{ #category : 'testing' }
+XSType >> hasSimpleContent [
+	"Answer whether the content of an element of mine is a value."
+
+	^ self simpleContent isNotNil
+]
+
 { #category : 'initialization' }
 XSType >> initialize [
 
 	super initialize.
 	final := #(  )
+]
+
+{ #category : 'testing' }
+XSType >> isAbstract [
+
+	self subclassResponsibility
+]
+
+{ #category : 'testing' }
+XSType >> isAnySimpleType [
+
+	^ false
 ]
 
 { #category : 'testing' }
@@ -72,7 +138,25 @@ XSType >> isDerivedFrom: aType [
 ]
 
 { #category : 'testing' }
+XSType >> isDerivedFrom: aType excluding: aCollection [
+	"Answer whether an element of the type aType may have me as its type, when the ways of derivation in aCollection are forbidden. These are the rules cos-ct-derived-ok and cos-st-derived-ok."
+
+	self == aType ifTrue: [ ^ true ].
+	self isAnyType ifTrue: [ ^ false ].
+	(aCollection includes: self derivation) ifTrue: [ ^ false ].
+	(self baseType isDerivedFrom: aType excluding: aCollection) ifTrue: [ ^ true ].
+	^ aType isUnionType and: [
+		  self isSimpleType and: [ aType memberTypes anySatisfy: [ :each | self isDerivedFrom: each excluding: aCollection ] ] ]
+]
+
+{ #category : 'testing' }
 XSType >> isSimpleType [
+
+	^ false
+]
+
+{ #category : 'testing' }
+XSType >> isUnionType [
 
 	^ false
 ]
@@ -106,4 +190,24 @@ XSType >> printOn: aStream [
 				nextPut: $(;
 				print: name;
 				nextPut: $) ]
+]
+
+{ #category : 'accessing' }
+XSType >> simpleContent [
+	"The simple type of the content, or nil when the content is no value."
+
+	self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+XSType >> valueType [
+	"The simple type that a default value of an element of mine has to belong to. It is nil for mixed content, where every string is allowed."
+
+	^ self simpleContent
+]
+
+{ #category : 'accessing' }
+XSType >> variety [
+
+	self subclassResponsibility
 ]

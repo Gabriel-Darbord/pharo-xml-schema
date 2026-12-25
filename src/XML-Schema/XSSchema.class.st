@@ -1,0 +1,173 @@
+"
+I am a schema: the types and the declarations of one or more schema documents, by their names.
+
+	schema := XSSchema fromFile: 'order.xsd' asFileReference.
+	schema elementNamed: '{urn:shop}order'.
+	schema typeNamed: '{urn:shop}price'.
+
+A name is an XSName or a string in Clark notation, see XSName class>>from:.
+"
+Class {
+	#name : 'XSSchema',
+	#superclass : 'Object',
+	#instVars : [
+		'types',
+		'elements',
+		'attributes',
+		'groups',
+		'attributeGroups',
+		'notations',
+		'identityConstraints',
+		'documents'
+	],
+	#category : 'XML-Schema-Components',
+	#package : 'XML-Schema',
+	#tag : 'Components'
+}
+
+{ #category : 'instance creation' }
+XSSchema class >> fromFile: aFileReference [
+	"Read the schema in a file, with the files that it includes and imports. Nothing comes from the network."
+
+	^ XSSchemaLoader new
+		  locator: XSFileLocator new;
+		  loadAt: (XSUri forFile: aFileReference) asString;
+		  schema
+]
+
+{ #category : 'instance creation' }
+XSSchema class >> fromString: aString [
+	"Read the schema in a string. What it includes or imports is not found. Take an XSSchemaLoader with a locator for this."
+
+	^ XSSchemaLoader new
+		  load: aString at: nil;
+		  schema
+]
+
+{ #category : 'adding' }
+XSSchema >> at: aKind add: aComponent [
+	"Add a component. aKind is the name of the element that defines it, or type for both kinds of types."
+
+	| known |
+	known := {
+		         ('type' -> types).
+		         ('element' -> elements).
+		         ('attribute' -> attributes).
+		         ('group' -> groups).
+		         ('attributeGroup' -> attributeGroups).
+		         ('notation' -> notations).
+		         ('identityConstraint' -> identityConstraints) } asDictionary at: aKind.
+	known at: aComponent name put: aComponent
+]
+
+{ #category : 'accessing' }
+XSSchema >> attributeGroups [
+
+	^ attributeGroups
+]
+
+{ #category : 'accessing' }
+XSSchema >> attributeNamed: aStringOrName [
+	"Answer the global attribute declaration with this name, or nil."
+
+	| name |
+	name := XSName from: aStringOrName.
+	^ attributes at: name ifAbsent: [ XSBuiltInAttributes named: name ]
+]
+
+{ #category : 'accessing' }
+XSSchema >> attributes [
+
+	^ attributes
+]
+
+{ #category : 'accessing' }
+XSSchema >> documents [
+
+	^ documents
+]
+
+{ #category : 'accessing' }
+XSSchema >> documents: anObject [
+
+	documents := anObject
+]
+
+{ #category : 'accessing' }
+XSSchema >> elementNamed: aStringOrName [
+	"Answer the global element declaration with this name, or nil."
+
+	^ elements at: (XSName from: aStringOrName) ifAbsent: [ nil ]
+]
+
+{ #category : 'accessing' }
+XSSchema >> elements [
+
+	^ elements
+]
+
+{ #category : 'accessing' }
+XSSchema >> groups [
+
+	^ groups
+]
+
+{ #category : 'accessing' }
+XSSchema >> identityConstraints [
+
+	^ identityConstraints
+]
+
+{ #category : 'initialization' }
+XSSchema >> initialize [
+
+	super initialize.
+	types := Dictionary new.
+	elements := Dictionary new.
+	attributes := Dictionary new.
+	groups := Dictionary new.
+	attributeGroups := Dictionary new.
+	notations := Dictionary new.
+	identityConstraints := Dictionary new.
+	documents := #(  )
+]
+
+{ #category : 'accessing' }
+XSSchema >> namespaces [
+	"Answer the target namespaces of my documents."
+
+	^ (documents collect: [ :each | each targetNamespace ]) asSet
+]
+
+{ #category : 'accessing' }
+XSSchema >> notations [
+
+	^ notations
+]
+
+{ #category : 'printing' }
+XSSchema >> printOn: aStream [
+
+	super printOn: aStream.
+	aStream
+		nextPut: $(;
+		print: elements size;
+		nextPutAll: ' elements, ';
+		print: types size;
+		nextPutAll: ' types)'
+]
+
+{ #category : 'accessing' }
+XSSchema >> typeNamed: aStringOrName [
+	"Answer the type with this name, or nil. The types of the standard have names as well, such as {http://www.w3.org/2001/XMLSchema}string."
+
+	| name |
+	name := XSName from: aStringOrName.
+	^ types at: name ifAbsent: [ XSBuiltInTypes typeNamed: name ]
+]
+
+{ #category : 'accessing' }
+XSSchema >> types [
+
+	^ types
+]

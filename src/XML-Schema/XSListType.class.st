@@ -36,6 +36,13 @@ XSListType >> hasID [
 ]
 
 { #category : 'testing' }
+XSListType >> isDerivedFromID [
+	"A list or a union with ID in it does not derive from ID."
+
+	^ false
+]
+
+{ #category : 'testing' }
 XSListType >> isList [
 
 	^ true

@@ -36,6 +36,13 @@ XSUnionType >> hasID [
 ]
 
 { #category : 'testing' }
+XSUnionType >> isDerivedFromID [
+	"A list or a union with ID in it does not derive from ID."
+
+	^ false
+]
+
+{ #category : 'testing' }
 XSUnionType >> isUnion [
 
 	^ true

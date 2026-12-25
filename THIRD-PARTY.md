@@ -2,7 +2,7 @@
 
 ## Unicode Character Database 4.0.0
 
-The method `XSUnicode class >> #categoryRuns` holds the general category of every Unicode character. It is made from the file https://www.unicode.org/Public/4.0-Update/UnicodeData-4.0.0.txt (SHA-256 `77818a7e04c563a6a628e4f10be60323bf13f08e9fb208bffce11057b008ad7e`) and comes under this licence:
+The method `XSUnicode class >> #categoryRuns` holds the general category of every Unicode character. It is made from the file https://www.unicode.org/Public/4.0-Update/UnicodeData-4.0.0.txt (SHA-256 `77818a7e04c563a6a628e4f10be60323bf13f08e9fb208bffce11057b008ad7e`). The method `XSUnicode class >> #laterBlockTable` holds the names and the limits of the blocks. It is made from the file https://www.unicode.org/Public/4.0-Update/Blocks-4.0.0.txt (SHA-256 `9cc457320b30c411dada320d98a8a83b5db551225a598637473c851861e75496`). Both files come under this licence:
 
 ```
 UNICODE LICENSE V3

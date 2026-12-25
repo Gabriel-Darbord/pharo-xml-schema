@@ -27,6 +27,26 @@ XSSimpleType >> accepts: aString [
 	^ true
 ]
 
+{ #category : 'accessing' }
+XSSimpleType >> attributeUses [
+	"I have no attributes."
+
+	^ OrderedDictionary new
+]
+
+{ #category : 'accessing' }
+XSSimpleType >> attributeWildcard [
+
+	^ nil
+]
+
+{ #category : 'accessing' }
+XSSimpleType >> block [
+	"A simple type forbids nothing in a document."
+
+	^ #(  )
+]
+
 { #category : 'checking' }
 XSSimpleType >> checkFacetsIfInvalid: aBlock [
 	"Check my own facets with each other and with those of my base type. Evaluate aBlock with the rule and the reason for each rule that is broken."
@@ -55,6 +75,14 @@ XSSimpleType >> checkFacetsOf: aSimpleValue ifInvalid: aBlock [
 XSSimpleType >> copyForRestriction [
 
 	^ self copy
+]
+
+{ #category : 'accessing' }
+XSSimpleType >> derivation [
+
+	^ ((self isList or: [ self isUnion ]) and: [ self baseType isAnySimpleType ])
+		  ifTrue: [ self variety ]
+		  ifFalse: [ 'restriction' ]
 ]
 
 { #category : 'accessing' }
@@ -109,6 +137,12 @@ XSSimpleType >> initialize [
 ]
 
 { #category : 'testing' }
+XSSimpleType >> isAbstract [
+
+	^ false
+]
+
+{ #category : 'testing' }
 XSSimpleType >> isAnySimpleType [
 
 	^ false
@@ -118,6 +152,12 @@ XSSimpleType >> isAnySimpleType [
 XSSimpleType >> isAtomic [
 
 	^ false
+]
+
+{ #category : 'testing' }
+XSSimpleType >> isDerivedFromID [
+
+	^ self hasID
 ]
 
 { #category : 'testing' }
@@ -136,6 +176,12 @@ XSSimpleType >> isSimpleType [
 XSSimpleType >> isUnion [
 
 	^ false
+]
+
+{ #category : 'testing' }
+XSSimpleType >> isUnionType [
+
+	^ self isUnion
 ]
 
 { #category : 'accessing' }
@@ -187,6 +233,12 @@ XSSimpleType >> restriction [
 		baseType: self;
 		facets: #(  ).
 	^ type
+]
+
+{ #category : 'accessing' }
+XSSimpleType >> simpleContent [
+
+	^ self
 ]
 
 { #category : 'accessing' }

@@ -23,6 +23,15 @@ XSNamespaceContext class >> withAll: aDictionary [
 	^ self new setNamespaces: aDictionary
 ]
 
+{ #category : 'operations' }
+XSNamespaceContext >> extendedWith: aDictionary [
+	"Answer a context that also has the namespaces of aDictionary. They hide mine with the same prefix."
+
+	^ self class withAll: (namespaces copy
+			   addAll: aDictionary;
+			   yourself)
+]
+
 { #category : 'initialization' }
 XSNamespaceContext >> initialize [
 

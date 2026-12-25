@@ -8,7 +8,8 @@ Class {
 	#name : 'XSBuiltInTypes',
 	#superclass : 'Object',
 	#classInstVars : [
-		'types'
+		'types',
+		'anyType'
 	],
 	#category : 'XML-Schema-Components',
 	#package : 'XML-Schema',
@@ -111,6 +112,13 @@ XSBuiltInTypes class >> anySimpleType [
 	^ self named: 'anySimpleType'
 ]
 
+{ #category : 'accessing' }
+XSBuiltInTypes class >> anyType [
+	"The type that all others derive from. It allows every content and every attribute."
+
+	^ anyType ifNil: [ anyType := self newAnyType ]
+]
+
 { #category : 'types' }
 XSBuiltInTypes class >> boolean [
 
@@ -133,6 +141,13 @@ XSBuiltInTypes class >> dateTime [
 XSBuiltInTypes class >> decimal [
 
 	^ self named: 'decimal'
+]
+
+{ #category : 'testing' }
+XSBuiltInTypes class >> defines: anXSName [
+	"Answer whether anXSName is the name of a type of the standard."
+
+	^ (self typeNamed: anXSName) isNotNil
 ]
 
 { #category : 'private' }
@@ -204,6 +219,23 @@ XSBuiltInTypes class >> named: aString [
 	^ self types at: aString
 ]
 
+{ #category : 'initialization' }
+XSBuiltInTypes class >> newAnyType [
+
+	| type wildcard |
+	wildcard := XSWildcard new
+		            processContents: 'lax';
+		            yourself.
+	type := XSComplexType new.
+	^ type
+		  name: (XSName schema: 'anyType');
+		  baseType: type;
+		  isMixed: true;
+		  attributeWildcard: wildcard;
+		  particle: (XSParticle on: (XSSequence of: { (XSParticle on: wildcard from: 0 to: nil) }));
+		  yourself
+]
+
 { #category : 'private' }
 XSBuiltInTypes class >> primitiveTypes [
 
@@ -226,11 +258,12 @@ XSBuiltInTypes class >> primitiveTypes [
 	^ result
 ]
 
-{ #category : 'class initialization' }
+{ #category : 'initialization' }
 XSBuiltInTypes class >> reset [
 
 	<script>
-	types := nil
+	types := nil.
+	anyType := nil
 ]
 
 { #category : 'types' }
@@ -243,6 +276,15 @@ XSBuiltInTypes class >> string [
 XSBuiltInTypes class >> token [
 
 	^ self named: 'token'
+]
+
+{ #category : 'accessing' }
+XSBuiltInTypes class >> typeNamed: anXSName [
+	"Answer the type of the standard with the expanded name anXSName, or nil. In contrast to named: this includes anyType."
+
+	anXSName namespace = XSName schemaNamespace ifFalse: [ ^ nil ].
+	anXSName localName = 'anyType' ifTrue: [ ^ self anyType ].
+	^ self types at: anXSName localName ifAbsent: [ nil ]
 ]
 
 { #category : 'accessing' }

@@ -10,6 +10,12 @@ Class {
 }
 
 { #category : 'accessing' }
+XSAnySimpleType >> baseType [
+
+	^ XSBuiltInTypes anyType
+]
+
+{ #category : 'accessing' }
 XSAnySimpleType >> facetNames [
 
 	^ #(  )
