@@ -1,0 +1,77 @@
+"
+I am a simple type whose values come from several member types. The first member type that accepts a literal gives the value.
+"
+Class {
+	#name : 'XSUnionType',
+	#superclass : 'XSSimpleType',
+	#instVars : [
+		'memberTypes'
+	],
+	#category : 'XML-Schema-Components',
+	#package : 'XML-Schema',
+	#tag : 'Components'
+}
+
+{ #category : 'instance creation' }
+XSUnionType class >> of: aCollection [
+	"Answer the type for the values of the simple types of aCollection."
+
+	^ self new
+		  memberTypes: aCollection asArray;
+		  baseType: XSBuiltInTypes anySimpleType;
+		  facets: #(  );
+		  yourself
+]
+
+{ #category : 'accessing' }
+XSUnionType >> facetNames [
+
+	^ #( 'pattern' 'enumeration' )
+]
+
+{ #category : 'testing' }
+XSUnionType >> hasID [
+
+	^ memberTypes anySatisfy: [ :each | each hasID ]
+]
+
+{ #category : 'testing' }
+XSUnionType >> isUnion [
+
+	^ true
+]
+
+{ #category : 'accessing' }
+XSUnionType >> memberTypes [
+
+	^ memberTypes
+]
+
+{ #category : 'accessing' }
+XSUnionType >> memberTypes: anArray [
+
+	memberTypes := anArray
+]
+
+{ #category : 'accessing' }
+XSUnionType >> primitive [
+
+	^ nil
+]
+
+{ #category : 'reading' }
+XSUnionType >> typedValueFrom: aString in: aContext ifInvalid: aBlock [
+
+	memberTypes do: [ :each |
+			| typed |
+			typed := each typedValueFrom: aString in: aContext ifInvalid: [ :rule :reason | nil ].
+			typed ifNotNil: [ ^ self checkFacetsOf: typed ifInvalid: aBlock ] ].
+	^ aBlock value: 'cvc-datatype-valid.1.2.3' value: (String streamContents: [ :stream |
+			   stream << 'The value ' << aString printString << ' belongs to no member type of ' << self label ])
+]
+
+{ #category : 'accessing' }
+XSUnionType >> variety [
+
+	^ 'union'
+]
