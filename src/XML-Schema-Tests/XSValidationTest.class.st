@@ -103,6 +103,27 @@ XSValidationTest >> testBlockedTypeOfInstance [
 	self assert: (self rulesOf: '<r xsi:type="b"/>' against: (schema format: #( 'extension' ))) equals: #( 'cvc-elt.4.3' )
 ]
 
+{ #category : 'tests' }
+XSValidationTest >> testByteOrderMarkInText [
+	"U+FEFF is a mark only at the start of the bytes. In a text it is a character."
+
+	| schema mark rules |
+	schema := self schema: '<xs:element name="a" type="xs:string" fixed="fixed"/>'.
+	mark := (Character value: 16rFEFF) asString.
+	rules := [ :document | (schema validate: document) problems collect: [ :each | each rule ] as: Array ].
+	#( 'utf-8' 'utf-16be' 'utf-16le' ) do: [ :encoding |
+			| bytes |
+			bytes := [ :text |
+				         ('{1}<?xml version="1.0" encoding="{2}"?><a xmlns="urn:t">{3}</a>' format: {
+						          mark.
+						          (encoding first: (encoding size min: 6)).
+						          text }) encodeWith: encoding ].
+			self assert: (rules value: (bytes value: 'fixed')) equals: #(  ).
+			self assert: (rules value: (bytes value: mark , 'fixed')) equals: #( 'cvc-elt.5.2.2.2.2' ).
+			self assert: (rules value: (bytes value: 'fixed' , mark)) equals: #( 'cvc-elt.5.2.2.2.2' ) ].
+	self assert: (rules value: ('<a xmlns="urn:t">{1}fixed</a>' format: { mark }) utf8Encoded) equals: #( 'cvc-elt.5.2.2.2.2' )
+]
+
 { #category : 'tests - elements' }
 XSValidationTest >> testDefaultForTypeOfInstance [
 	"The default value has to belong to the type that the document chooses."

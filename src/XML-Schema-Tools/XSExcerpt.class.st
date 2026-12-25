@@ -30,18 +30,16 @@ XSExcerpt class >> charactersOf: aSource do: aBlock [
 
 { #category : 'private' }
 XSExcerpt class >> decoded: aStream [
-	"Answer the characters of the bytes in aStream. The first bytes tell the encoding, or else the XML declaration names it."
+	"Answer the characters of the bytes in aStream. The first bytes tell the encoding, or else the XML declaration names it. Without both it is UTF-8."
 
-	| start encoding adapter |
+	| start encoding decoding |
 	start := (aStream next: 200) asByteArray asString.
-	aStream position: 0.
-	adapter := XMLDecodingReadStreamAdapter on: aStream.
-	(adapter hasNullStreamConverter or: [ adapter hasImplicitStreamConverter ]) ifFalse: [ ^ adapter ].
+	decoding := XSDecodingStream nonDecodingOn: aStream.
+	decoding detectEncoding.
+	(decoding hasNullStreamConverter or: [ decoding hasImplicitStreamConverter ]) ifFalse: [ ^ decoding ].
 	encoding := 'encoding *= *[^A-Za-z]([A-Za-z0-9._-]+)' asRegex.
-	adapter streamConverter: ((encoding search: start)
-			 ifTrue: [ encoding subexpression: 2 ]
-			 ifFalse: [ 'utf-8' ]) asXMLStreamConverter.
-	^ adapter
+	(encoding search: start) ifTrue: [ decoding streamConverter: (encoding subexpression: 2) asXMLStreamConverter ].
+	^ decoding
 ]
 
 { #category : 'instance creation' }

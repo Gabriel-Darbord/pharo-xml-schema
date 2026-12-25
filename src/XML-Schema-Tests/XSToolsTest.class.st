@@ -127,6 +127,27 @@ XSToolsTest >> testExcerptOfLargeDocument [
 ]
 
 { #category : 'tests' }
+XSToolsTest >> testExcerptWithByteOrderMark [
+	"The mark at the start is no part of the text. The same character in the text counts as one, so that the place of the error is right."
+
+	| mark document |
+	mark := (Character value: 16rFEFF) asString.
+	document := '<order><!--{1}--><total>x</total><part/></order>' format: { mark }.
+	#( 'utf-8' 'utf-16be' 'utf-16le' ) do: [ :encoding |
+			{
+				''.
+				mark } do: [ :start |
+					| report problem excerpt |
+					report := self schema validate: (start , document encodeWith: encoding).
+					problem := report problems first.
+					excerpt := XSExcerpt of: report source around: problem.
+					self assert: excerpt text equals: document.
+					self
+						assert: (excerpt text copyFrom: (excerpt intervalOf: problem) first to: (excerpt intervalOf: problem) last)
+						equals: '<total>' ] ]
+]
+
+{ #category : 'tests' }
 XSToolsTest >> testExcerptWithoutSource [
 
 	| report |

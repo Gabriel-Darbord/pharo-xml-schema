@@ -27,7 +27,7 @@ XSContentHandler class >> reading: aSource [
 		          ifTrue: [ aSource ]
 		          ifFalse: [ aSource readStream ].
 	^ self on: (stream isBinary
-			   ifTrue: [ XMLDecodingReadStreamAdapter nonDecodingOn: stream ]
+			   ifTrue: [ XSDecodingStream nonDecodingOn: stream ]
 			   ifFalse: [ stream ])
 ]
 
