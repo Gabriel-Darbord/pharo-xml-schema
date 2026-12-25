@@ -27,11 +27,17 @@ XSSchemaDocument >> blockDefault [
 
 { #category : 'accessing' }
 XSSchemaDocument >> closure [
-	"Answer me and all documents that I include or redefine."
+	"Answer me and all documents that I include or redefine, at any depth."
 
-	| result |
-	result := OrderedCollection with: self.
-	result do: [ :each | each included do: [ :other | (result includes: other) ifFalse: [ result add: other ] ] ].
+	| result waiting |
+	result := OrderedCollection new.
+	waiting := OrderedCollection with: self.
+	[ waiting isEmpty ] whileFalse: [
+			| document |
+			document := waiting removeFirst.
+			(result includes: document) ifFalse: [
+					result add: document.
+					waiting addAll: document included ] ].
 	^ result
 ]
 

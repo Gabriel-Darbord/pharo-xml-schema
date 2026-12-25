@@ -309,6 +309,22 @@ XSSchemaTest >> testRedefineHasToDerive [
 ]
 
 { #category : 'tests - documents' }
+XSSchemaTest >> testRedefineOfAnIncludedDocument [
+	"The type is two includes away from the document that is redefined. The last one leads back to the first."
+
+	| schema |
+	self file: 'first.xsd' namespace: 'urn:t' containing: '<xs:include schemaLocation="second.xsd"/>'.
+	self file: 'second.xsd' namespace: 'urn:t' containing: '<xs:include schemaLocation="third.xsd"/>'.
+	self
+		file: 'third.xsd'
+		namespace: 'urn:t'
+		containing: '<xs:include schemaLocation="first.xsd"/><xs:simpleType name="s"><xs:restriction base="xs:string"/></xs:simpleType>'.
+	schema := self schemaWith:
+		          '<xs:redefine schemaLocation="first.xsd"><xs:simpleType name="s"><xs:restriction base="t:s"><xs:maxLength value="3"/></xs:restriction></xs:simpleType></xs:redefine>'.
+	self should: [ (schema typeNamed: '{urn:t}s') typedValueFrom: 'abcd' ] raise: XSInvalidValue
+]
+
+{ #category : 'tests - documents' }
 XSSchemaTest >> testRedefineTwice [
 
 	| schema |

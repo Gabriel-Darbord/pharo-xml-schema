@@ -52,7 +52,7 @@ XSHintHandler >> addPairsOf: aString [
 		self addHint: location for: namespace ]
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSHintHandler >> endElement: anXSName [
 	"Only the attributes count."
 
@@ -81,7 +81,7 @@ XSHintHandler >> problems [
 	^ problems
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSHintHandler >> startElement: anXSName attributes: anArray [
 
 	anArray do: [ :each |

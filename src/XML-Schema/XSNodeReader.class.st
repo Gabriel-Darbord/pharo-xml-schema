@@ -23,7 +23,7 @@ XSNodeReader class >> read: aSource [
 	^ (self reading: aSource) parseDocument root
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSNodeReader >> endElement: anXSName [
 
 	current := current parent
@@ -35,7 +35,7 @@ XSNodeReader >> root [
 	^ root
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSNodeReader >> startElement: anXSName attributes: anArray [
 
 	| node |

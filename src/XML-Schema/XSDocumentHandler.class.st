@@ -12,7 +12,7 @@ Class {
 	#tag : 'Validation'
 }
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSDocumentHandler >> endElement: anXSName [
 
 	validator endElement
@@ -37,7 +37,7 @@ XSDocumentHandler >> readingLine [
 	^ tokenizer ifNil: [ 1 ] ifNotNil: [ tokenizer line ]
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSDocumentHandler >> startElement: anXSName attributes: anArray [
 
 	validator
