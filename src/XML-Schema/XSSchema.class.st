@@ -31,7 +31,7 @@ XSSchema class >> fromFile: aFileReference [
 
 	^ XSSchemaLoader new
 		  locator: XSFileLocator new;
-		  loadAt: (XSUri forFile: aFileReference) asString;
+		  loadFile: aFileReference;
 		  schema
 ]
 

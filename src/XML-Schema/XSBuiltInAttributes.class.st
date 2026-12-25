@@ -33,9 +33,9 @@ XSBuiltInAttributes class >> newAttributes [
 
 	| result space add |
 	result := Dictionary new.
-	add := [ :name :type |
-		       result at: name put: (XSAttributeDeclaration new
-				        name: name;
+	add := [ :attributeName :type |
+		       result at: attributeName put: (XSAttributeDeclaration new
+				        name: attributeName;
 				        type: type;
 				        isGlobal: true;
 				        yourself) ].

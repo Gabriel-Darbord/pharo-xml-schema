@@ -188,6 +188,13 @@ XSSchemaLoader >> loadAt: aString namespace: aNamespace [
 ]
 
 { #category : 'loading' }
+XSSchemaLoader >> loadFile: aFileReference [
+	"Read the schema document in a file, through my locator."
+
+	self loadAt: (XSUri forFile: aFileReference) asString
+]
+
+{ #category : 'loading' }
 XSSchemaLoader >> loadHint: aLocation for: aNamespace at: aString [
 
 	| uri source root |
@@ -208,6 +215,13 @@ XSSchemaLoader >> loadHintsIn: aSource at: aString [
 	handler hints do: [ :each |
 			(documents anySatisfy: [ :document | document targetNamespace = each key ]) ifFalse: [
 				self loadHint: each value for: each key at: aString ] ]
+]
+
+{ #category : 'loading' }
+XSSchemaLoader >> loadHintsInFile: aFileReference [
+	"Read the schema documents that the XML document in a file names, see loadHintsIn:at:."
+
+	self loadHintsIn: (aFileReference binaryReadStreamDo: [ :stream | stream upToEnd ]) at: (XSUri forFile: aFileReference) asString
 ]
 
 { #category : 'accessing' }

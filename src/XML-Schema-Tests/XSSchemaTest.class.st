@@ -7,9 +7,9 @@ Class {
 	#instVars : [
 		'files'
 	],
-	#category : 'XML-Schema-Tests-Regex',
+	#category : 'XML-Schema-Tests-Reading',
 	#package : 'XML-Schema-Tests',
-	#tag : 'Regex'
+	#tag : 'Reading'
 }
 
 { #category : 'helpers' }
@@ -130,6 +130,40 @@ XSSchemaTest >> testExtension [
 	self assert: ((self schemaWith: (base format: #( '' 'y' ))) typeNamed: '{urn:t}d') particle term particles size equals: 2.
 	self refuse: (base format: #( 'final="extension"' 'y' )) for: 'cos-ct-extends.1.1'.
 	self refuse: (base format: #( 'mixed="true"' 'y' )) for: 'cos-ct-extends.1.4.3.2.2.1'
+]
+
+{ #category : 'tests - documents' }
+XSSchemaTest >> testFiles [
+	"The files are in a real directory, since an address has to lead to them."
+
+	| directory schema |
+	directory := FileReference newTempFilePrefix: 'schemas' suffix: ''.
+	directory ensureCreateDirectory.
+	[
+		directory / 'types.xsd' writeStreamDo: [ :stream |
+				stream
+				<<
+				'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:simpleType name="price"><xs:restriction base="xs:decimal"/></xs:simpleType></xs:schema>' ].
+		directory / 'order.xsd' writeStreamDo: [ :stream |
+				stream
+				<<
+				'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:include schemaLocation="types.xsd"/><xs:element name="total" type="price"/></xs:schema>' ].
+		directory / 'order.xml' writeStreamDo: [ :stream |
+			stream << '<total xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="order.xsd">x</total>' ].
+		schema := XSSchema fromFile: directory / 'order.xsd'.
+		self assert: (schema validateFile: directory / 'order.xml') problems size equals: 1.
+		schema := XSSchemaLoader new
+			          locator: (XSFileLocator root: directory);
+			          loadHintsInFile: directory / 'order.xml';
+			          schema.
+		self assert: (schema elementNamed: 'total') type identicalTo: (schema typeNamed: 'price').
+		self
+			should: [
+					XSSchemaLoader new
+						locator: (XSFileLocator root: directory / 'other');
+						loadFile: directory / 'order.xsd';
+						schema ]
+			raise: XSInvalidSchema ] ensure: [ directory deleteAll ]
 ]
 
 { #category : 'tests - rules' }

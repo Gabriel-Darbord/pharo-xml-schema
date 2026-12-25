@@ -10,7 +10,7 @@ XSSchema >> inspectionAttributes: aBuilder [
 { #category : '*XML-Schema-Tools' }
 XSSchema >> inspectionAttributesContext: aContext [
 
-	aContext active: attributes isEmpty not
+	aContext active: attributes isNotEmpty
 ]
 
 { #category : '*XML-Schema-Tools' }

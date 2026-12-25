@@ -4,9 +4,9 @@ I test which content models can restrict others, and which ones are ambiguous.
 Class {
 	#name : 'XSRestrictionTest',
 	#superclass : 'TestCase',
-	#category : 'XML-Schema-Tests-Regex',
+	#category : 'XML-Schema-Tests-Reading',
 	#package : 'XML-Schema-Tests',
-	#tag : 'Regex'
+	#tag : 'Reading'
 }
 
 { #category : 'helpers' }

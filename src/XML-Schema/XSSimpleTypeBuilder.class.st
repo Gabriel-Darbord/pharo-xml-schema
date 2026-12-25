@@ -109,7 +109,7 @@ XSSimpleTypeBuilder >> regexFrom: aNode [
 	^ [ XSRegex on: (aNode literalAt: 'value') ]
 		  on: XSInvalidRegex
 		  do: [ :error |
-				  builder problem: 'src-pattern-value' reason: error messageText node: aNode.
+				  builder problem: 'pattern-value' reason: error messageText node: aNode.
 				  nil ]
 ]
 

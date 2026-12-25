@@ -52,7 +52,7 @@ XSContentHandler >> attributesFrom: aDictionary [
 	^ result
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSContentHandler >> characters: aString [
 
 	self text: aString
@@ -77,20 +77,20 @@ XSContentHandler >> driverClass [
 	^ XSParserDriver
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSContentHandler >> endElement: anXSName [
 
 	self subclassResponsibility
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSContentHandler >> endElement: aQualifiedName prefix: aPrefix uri: aString localName: aLocalName [
 
 	self endElement: (self nameIn: aString named: aLocalName).
 	context := contexts removeLast
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSContentHandler >> ignorableWhitespace: aString [
 
 	self text: aString
@@ -137,13 +137,13 @@ XSContentHandler >> on: aStream [
 	self documentReadLimit: nil
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSContentHandler >> startElement: anXSName attributes: anArray [
 
 	self subclassResponsibility
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSContentHandler >> startElement: aQualifiedName prefix: aPrefix uri: aString localName: aLocalName attributes: aDictionary [
 
 	contexts addLast: context.
@@ -153,7 +153,7 @@ XSContentHandler >> startElement: aQualifiedName prefix: aPrefix uri: aString lo
 	self startElement: (self nameIn: aString named: aLocalName) attributes: (self attributesFrom: aDictionary)
 ]
 
-{ #category : 'handling' }
+{ #category : 'handling - content' }
 XSContentHandler >> startPrefixMapping: aPrefix uri: aString [
 
 	pending ifNil: [ pending := Dictionary new ].
