@@ -146,7 +146,7 @@ XSSchemaBuilder >> checkRedefinedGroup: aDefinition [
 		        ifTrue: [ 'src-redefine.6' ]
 		        ifFalse: [ 'src-redefine.7' ].
 	references := OrderedCollection new.
-	aDefinition node withAllDo: [ :each |
+	aDefinition node withContentsDo: [ :each |
 			(each localName = aDefinition kind and: [
 				 (each has: 'ref') and: [ (each document resolve: (each at: 'ref') at: each) = aDefinition name ] ]) ifTrue: [
 				references add: each ] ].

@@ -115,17 +115,19 @@ XSSimpleTypeBuilder >> regexFrom: aNode [
 
 { #category : 'building' }
 XSSimpleTypeBuilder >> restrict: aType at: aNode with: aCollection [
-	"Answer the type that restricts aType with the facets that the elements of aCollection define."
+	"Answer the type that restricts aType with the facets that the elements of aCollection define. A facet that does not apply to aType is a problem, and it cannot check the values that the schema has. So the type does not keep it."
 
-	| type |
+	| type facets |
 	(aType final includes: 'restriction') ifTrue: [
 		builder
 			problem: 'st-props-correct.3'
 			reason: ('The definition of {1} forbids a restriction' format: { aType label })
 			node: aNode ].
 	type := aType restriction.
-	type facets: (self facetsFrom: aCollection for: aType).
+	facets := self facetsFrom: aCollection for: aType.
+	type facets: facets.
 	type checkFacetsIfInvalid: [ :rule :reason | builder problem: rule reason: reason node: aNode ].
+	type facets: (facets select: [ :each | aType facetNames includes: each name ]).
 	^ type
 ]
 

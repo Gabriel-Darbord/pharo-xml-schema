@@ -274,3 +274,11 @@ XSNode >> withAllDo: aBlock [
 	aBlock value: self.
 	children do: [ :each | each withAllDo: aBlock ]
 ]
+
+{ #category : 'enumerating' }
+XSNode >> withContentsDo: aBlock [
+	"Evaluate aBlock with me and all elements in me, except annotations and what they hold. An annotation defines nothing, but it can have elements that look like definitions."
+
+	aBlock value: self.
+	self contents do: [ :each | each withContentsDo: aBlock ]
+]

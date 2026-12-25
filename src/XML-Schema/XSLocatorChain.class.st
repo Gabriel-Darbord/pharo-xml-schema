@@ -27,6 +27,12 @@ XSLocatorChain >> contentsAt: aString namespace: aNamespace [
 	^ nil
 ]
 
+{ #category : 'operations' }
+XSLocatorChain >> forFilesIn: aFileSystem [
+
+	^ self class of: (locators collect: [ :each | each forFilesIn: aFileSystem ])
+]
+
 { #category : 'locating' }
 XSLocatorChain >> locationFor: aNamespace [
 

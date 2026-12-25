@@ -19,6 +19,7 @@ XSComplexTypeBuilder >> addAttribute: aNode to: aGroup [
 
 { #category : 'attributes' }
 XSComplexTypeBuilder >> addAttributesOf: aNode to: aType [
+	"An extension can bring the same use of an attribute as the base type, when both refer to the same group."
 
 	| own uses base |
 	base := aType baseType.
@@ -27,7 +28,7 @@ XSComplexTypeBuilder >> addAttributesOf: aNode to: aType [
 	aType derivation = 'extension'
 		ifTrue: [
 				own uses do: [ :each |
-						(uses includesKey: each name) ifTrue: [
+						(uses at: each name ifAbsent: [ each ]) == each ifFalse: [
 							builder
 								problem: 'ct-props-correct.4'
 								reason: ('The base type has the attribute {1} already' format: { each name })
@@ -89,8 +90,9 @@ XSComplexTypeBuilder >> addSimpleContent: aNode to: aType [
 
 { #category : 'attributes' }
 XSComplexTypeBuilder >> addUse: aUse to: aGroup at: aNode [
+	"The uses are a set. So the same use counts once, when several groups bring it."
 
-	(aGroup uses includesKey: aUse name) ifTrue: [
+	(aGroup uses at: aUse name ifAbsent: [ aUse ]) == aUse ifFalse: [
 			builder
 				problem: (aNode parent localName = 'attributeGroup'
 						 ifTrue: [ 'ag-props-correct.2' ]

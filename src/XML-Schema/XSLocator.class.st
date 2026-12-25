@@ -27,6 +27,13 @@ XSLocator >> contentsAt: aString namespace: aNamespace [
 	^ nil
 ]
 
+{ #category : 'operations' }
+XSLocator >> forFilesIn: aFileSystem [
+	"Answer the locator that takes my place for files of aFileSystem. This is me, unless I look in a file system myself."
+
+	^ self
+]
+
 { #category : 'locating' }
 XSLocator >> locationFor: aNamespace [
 	"Answer an address for a namespace that is imported without a location, or nil."

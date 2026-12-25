@@ -58,6 +58,53 @@ XSSchemaTest >> setUp [
 	files := XSMemoryLocator new
 ]
 
+{ #category : 'tests - documents' }
+XSSchemaTest >> testAddressesOfTheSameFile [
+	"An address can have a character as it is or in the form %20. Both lead to the same document."
+
+	| schema |
+	#( 'a b.xsd' 'a%20b.xsd' ) do: [ :address |
+		self file: address namespace: 'urn:t' containing: '<xs:include schemaLocation="c.xsd"/><xs:element name="a"/>' ].
+	self file: 'c.xsd' namespace: 'urn:t' containing: '<xs:include schemaLocation="a b.xsd"/>'.
+	schema := self read: 'a%20b.xsd'.
+	self assert: schema documents size equals: 2.
+	schema := self read: 'a b.xsd'.
+	self assert: schema documents size equals: 2
+]
+
+{ #category : 'tests - documents' }
+XSSchemaTest >> testAnnotationDefinesNothing [
+	"An annotation can hold any elements, also some that look like definitions."
+
+	self
+		assert: (self schemaWith:
+				 '<xs:element name="a"><xs:annotation><xs:appinfo><key name="k"/><key name="k"/><xs:key name="k"/></xs:appinfo></xs:annotation><xs:key name="k"><xs:selector xpath="b"/><xs:field xpath="@id"/></xs:key></xs:element>')
+				identityConstraints size
+		equals: 1
+]
+
+{ #category : 'tests - documents' }
+XSSchemaTest >> testAttributeGroupTwice [
+	"The uses of attributes are a set. So a use that comes in on two ways counts once. Two uses of the same declaration are two."
+
+	| groups |
+	groups := '<xs:attribute name="g"/><xs:attributeGroup name="c"><xs:attribute name="id"/></xs:attributeGroup><xs:attributeGroup name="a"><xs:attributeGroup ref="t:c"/><xs:attributeGroup ref="t:c"/></xs:attributeGroup><xs:attributeGroup name="b"><xs:attributeGroup ref="t:c"/></xs:attributeGroup>'.
+	self
+		assert: ((self schemaWith:
+				  groups , '<xs:complexType name="d"><xs:attributeGroup ref="t:a"/><xs:attributeGroup ref="t:b"/></xs:complexType>')
+				 typeNamed: '{urn:t}d') attributeUses size
+		equals: 1.
+	self
+		assert: ((self schemaWith: groups
+				  ,
+				  '<xs:complexType name="d"><xs:attributeGroup ref="t:a"/></xs:complexType><xs:complexType name="e"><xs:complexContent><xs:extension base="t:d"><xs:attributeGroup ref="t:b"/></xs:extension></xs:complexContent></xs:complexType>')
+				 typeNamed: '{urn:t}e') attributeUses size
+		equals: 1.
+	self
+		refuse: groups , '<xs:complexType name="d"><xs:attribute ref="t:g"/><xs:attribute ref="t:g"/></xs:complexType>'
+		for: 'ct-props-correct.4'
+]
+
 { #category : 'tests - components' }
 XSSchemaTest >> testAttributeGroupsAndWildcards [
 
@@ -133,6 +180,27 @@ XSSchemaTest >> testExtension [
 ]
 
 { #category : 'tests - documents' }
+XSSchemaTest >> testFacetThatDoesNotApplyIsNotUsed [
+	"The schema has values of the type, and they are checked while it is read."
+
+	#( 'string' 'boolean' 'double' 'anyURI' 'NMTOKENS' ) do: [ :each |
+			#( 'totalDigits' 'fractionDigits' ) do: [ :facet |
+					self
+						refuse:
+							('<xs:simpleType name="a"><xs:restriction base="xs:{1}"><xs:{2} value="1"/></xs:restriction></xs:simpleType><xs:simpleType name="b"><xs:restriction base="t:a"><xs:enumeration value="1"/></xs:restriction></xs:simpleType><xs:attribute name="x" type="t:a" default="1"/>'
+								 format: {
+										 each.
+										 facet })
+						for: 'cos-applicable-facets' ] ].
+	#( 'minInclusive' 'length' 'totalDigits' ) do: [ :facet |
+			self
+				refuse:
+					('<xs:simpleType name="u"><xs:union memberTypes="xs:int xs:NMTOKENS"/></xs:simpleType><xs:simpleType name="a"><xs:restriction base="t:u"><xs:{1} value="1"/></xs:restriction></xs:simpleType><xs:attribute name="x" type="t:a" default="1 2"/>'
+						 format: { facet })
+				for: 'cos-applicable-facets' ]
+]
+
+{ #category : 'tests - documents' }
 XSSchemaTest >> testFiles [
 	"The files are in a real directory, since an address has to lead to them."
 
@@ -164,6 +232,43 @@ XSSchemaTest >> testFiles [
 						loadFile: directory / 'order.xsd';
 						schema ]
 			raise: XSInvalidSchema ] ensure: [ directory deleteAll ]
+]
+
+{ #category : 'tests - documents' }
+XSSchemaTest >> testFilesInMemory [
+	"The path is only in this file system, and not on the disk."
+
+	| directory schema |
+	directory := FileSystem memory root / 'schemas of a test'.
+	directory ensureCreateDirectory.
+	directory / 'a b.xsd' writeStreamDo: [ :stream |
+			stream
+			<<
+			'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:include schemaLocation="c.xsd"/><xs:element name="a" type="s"/></xs:schema>' ].
+	directory / 'c.xsd' writeStreamDo: [ :stream |
+			stream
+			<<
+			'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:include schemaLocation="a b.xsd"/><xs:simpleType name="s"><xs:restriction base="xs:int"/></xs:simpleType></xs:schema>' ].
+	directory / 'a.xml' writeStreamDo: [ :stream |
+		stream << '<a xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="a b.xsd">1</a>' ].
+	schema := XSSchema fromFile: directory / 'a b.xsd'.
+	self assert: schema documents size equals: 2.
+	self assert: (schema validateFile: directory / 'a.xml') isValid.
+	{
+		(XSFileLocator root: directory).
+		(XSMemoryLocator new , XSFileLocator new) } do: [ :locator |
+			schema := XSSchemaLoader new
+				          locator: locator;
+				          loadHintsInFile: directory / 'a.xml';
+				          schema.
+			self assert: (schema elementNamed: 'a') type identicalTo: (schema typeNamed: 's') ].
+	self
+		should: [
+				XSSchemaLoader new
+					locator: (XSFileLocator root: FileSystem disk root);
+					loadFile: directory / 'a b.xsd';
+					schema ]
+		raise: XSInvalidSchema
 ]
 
 { #category : 'tests - rules' }
@@ -239,6 +344,17 @@ XSSchemaTest >> testIncludeWithoutNamespaceTakesTheNamespace [
 XSSchemaTest >> testNameOfANamespaceWithoutImportIsRefused [
 
 	self refuse: '<xs:element xmlns:o="urn:other" name="a" type="o:b"/>' for: 'src-resolve.4'
+]
+
+{ #category : 'tests - documents' }
+XSSchemaTest >> testNormalizedAddresses [
+
+	| normalize |
+	normalize := [ :each | (XSUri from: each) normalized asString ].
+	self assert: (normalize value: 'file:/a b/%7ex%2fy.xsd') equals: 'file:///a%20b/~x%2Fy.xsd'.
+	self assert: (normalize value: 'http://Example.org/é%.xsd?q=1#f') equals: 'http://example.org/%C3%A9%25.xsd?q=1#f'.
+	self assert: (normalize value: 'file:///%C3%a9.xsd') equals: (normalize value: 'file:///é.xsd').
+	self assert: (normalize value: 'types.xsd') equals: 'types.xsd'
 ]
 
 { #category : 'tests - components' }
@@ -341,6 +457,46 @@ XSSchemaTest >> testRedefineTwice [
 		          '<xs:redefine schemaLocation="second.xsd"><xs:simpleType name="s"><xs:restriction base="t:s"><xs:maxLength value="3"/></xs:restriction></xs:simpleType></xs:redefine>'.
 	#( 'a' 'abcd' ) do: [ :each | self should: [ (schema typeNamed: '{urn:t}s') typedValueFrom: each ] raise: XSInvalidValue ].
 	self assert: ((schema typeNamed: '{urn:t}s') typedValueFrom: 'abc') value equals: 'abc'
+]
+
+{ #category : 'tests - documents' }
+XSSchemaTest >> testRedefineWithIdentityConstraint [
+	"The key stands in the redefine itself, in a type and in a group."
+
+	| list schema |
+	list := '<xs:sequence>{2}<xs:element name="list"><xs:complexType><xs:sequence><xs:element name="i" maxOccurs="9" type="xs:int"/></xs:sequence></xs:complexType><xs:key name="{1}"><xs:selector xpath="i"/><xs:field xpath="."/></xs:key></xs:element></xs:sequence>'.
+	self
+		file: 'types.xsd'
+		namespace: 'urn:t'
+		containing:
+		'<xs:complexType name="c"/><xs:group name="g"><xs:sequence/></xs:group><xs:element name="a" type="t:c"/><xs:element name="b"><xs:complexType><xs:group ref="t:g"/></xs:complexType></xs:element>'.
+	schema := self schemaWith:
+		          ('<xs:redefine schemaLocation="types.xsd"><xs:complexType name="c"><xs:complexContent><xs:extension base="t:c">{1}</xs:extension></xs:complexContent></xs:complexType><xs:group name="g">{2}</xs:group></xs:redefine>'
+			           format: {
+					           (list format: #( 'k' '' )).
+					           (list format: #( 'l' '<xs:group ref="t:g"/>' )) }).
+	#( 'a' 'b' ) do: [ :each |
+			| document problems |
+			document := '<t:{1} xmlns:t="urn:t"><list><i>1</i><i>{2}</i></list></t:{1}>'.
+			self assert: (schema validate: (document format: {
+							  each.
+							  '2' })) isValid.
+			problems := (schema validate: (document format: {
+						              each.
+						              '1' })) problems.
+			self assert: (problems collect: [ :problem | problem rule ] as: Array) equals: #( 'cvc-identity-constraint.4.2.2' ) ]
+]
+
+{ #category : 'tests - documents' }
+XSSchemaTest >> testRedefinedGroupWithAnExample [
+	"The reference in the annotation is only text for people."
+
+	self file: 'types.xsd' namespace: 'urn:t' containing: '<xs:group name="g"><xs:sequence/></xs:group>'.
+	self
+		assert: (self schemaWith:
+				 '<xs:redefine schemaLocation="types.xsd"><xs:group name="g"><xs:annotation><xs:documentation><xs:group ref="t:g"/></xs:documentation></xs:annotation><xs:sequence><xs:group ref="t:g"/></xs:sequence></xs:group></xs:redefine>')
+				groups size
+		equals: 1
 ]
 
 { #category : 'tests - components' }

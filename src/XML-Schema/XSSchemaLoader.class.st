@@ -32,8 +32,7 @@ XSSchemaLoader >> addChild: aNode of: aDocument [
 	aNode localName = 'redefine' ifTrue: [ ^ self redefine: aNode in: aDocument ].
 	kind := self kindOf: aNode.
 	(kind isNil or: [ (aNode has: 'name') not ]) ifFalse: [ self define: kind for: aNode in: aDocument ].
-	aNode withAllDo: [ :each |
-		(#( 'key' 'keyref' 'unique' ) includes: each localName) ifTrue: [ self define: 'identityConstraint' for: each in: aDocument ] ]
+	self defineIdentityConstraintsIn: aNode of: aDocument
 ]
 
 { #category : 'private' }
@@ -82,11 +81,21 @@ XSSchemaLoader >> define: aKind for: aNode in: aDocument [
 ]
 
 { #category : 'private' }
-XSSchemaLoader >> documentAt: aString namespace: aNamespace [
-	"Answer the document that I read already, or nil."
+XSSchemaLoader >> defineIdentityConstraintsIn: aNode of: aDocument [
+	"The names of keys count for the whole schema, although the keys stand deep in other definitions."
 
+	aNode withContentsDo: [ :each |
+		(#( 'key' 'keyref' 'unique' ) includes: each localName) ifTrue: [ self define: 'identityConstraint' for: each in: aDocument ] ]
+]
+
+{ #category : 'private' }
+XSSchemaLoader >> documentAt: aString namespace: aNamespace [
+	"Answer the document that I read already, or nil. The same address can be written in several ways, with a space or with %20."
+
+	| address |
 	aString ifNil: [ ^ nil ].
-	^ documents detect: [ :each | each uri = aString and: [ each targetNamespace = aNamespace ] ] ifNone: [ nil ]
+	address := (XSUri from: aString) normalized asString.
+	^ documents detect: [ :each | each targetNamespace = aNamespace and: [ each isAt: address ] ] ifNone: [ nil ]
 ]
 
 { #category : 'accessing' }
@@ -189,9 +198,9 @@ XSSchemaLoader >> loadAt: aString namespace: aNamespace [
 
 { #category : 'loading' }
 XSSchemaLoader >> loadFile: aFileReference [
-	"Read the schema document in a file, through my locator."
+	"Read the schema document in a file, through my locator. The files that it names are in the same file system. I tell files apart by their paths, so take one loader for each file system."
 
-	self loadAt: (XSUri forFile: aFileReference) asString
+	self locate: aFileReference during: [ :address | self loadAt: address ]
 ]
 
 { #category : 'loading' }
@@ -221,7 +230,19 @@ XSSchemaLoader >> loadHintsIn: aSource at: aString [
 XSSchemaLoader >> loadHintsInFile: aFileReference [
 	"Read the schema documents that the XML document in a file names, see loadHintsIn:at:."
 
-	self loadHintsIn: (aFileReference binaryReadStreamDo: [ :stream | stream upToEnd ]) at: (XSUri forFile: aFileReference) asString
+	self
+		locate: aFileReference
+		during: [ :address | self loadHintsIn: (aFileReference binaryReadStreamDo: [ :stream | stream upToEnd ]) at: address ]
+]
+
+{ #category : 'private' }
+XSSchemaLoader >> locate: aFileReference during: aBlock [
+	"Evaluate aBlock with the address of a file. An address does not tell the file system, so my locator looks in the one of the file meanwhile."
+
+	| own |
+	own := locator.
+	locator := own forFilesIn: aFileReference asFileReference fileSystem.
+	[ aBlock value: (XSUri forFile: aFileReference) asString ] ensure: [ locator := own ]
 ]
 
 { #category : 'accessing' }
@@ -298,7 +319,8 @@ XSSchemaLoader >> redefine: aNode from: aCollection in: aDocument [
 							   (aNode at: 'name') })
 				  node: aNode ].
 	self define: kind for: aNode in: aDocument.
-	(known at: original name) original: original
+	(known at: original name) original: original.
+	self defineIdentityConstraintsIn: aNode of: aDocument
 ]
 
 { #category : 'including' }

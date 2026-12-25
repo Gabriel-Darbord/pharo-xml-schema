@@ -11,13 +11,15 @@ schema := XSSchemaLoader new
 	schema
 ```
 
+`loadFile:` also takes a file that is not on the disk, for example in `FileSystem memory`. The files that it names are then looked for in the same file system. Take one loader for each file system.
+
 `loadAt:` does the same with an address, and `load:at:` with a text and its address. A loader can load several files before it answers the schema. The schema then has the components of all of them.
 
 ## The locators
 
 | Locator | Where it looks |
 | --- | --- |
-| `XSFileLocator new` | in the file system |
+| `XSFileLocator new` | in the file system, normally on the disk |
 | `XSFileLocator root: aDirectory` | in the file system, but never outside of the directory |
 | `XSMemoryLocator new` | in a dictionary of addresses and namespaces, see below |
 | `XSNetworkLocator new` | on the network, with `http` and `https` |
@@ -61,6 +63,10 @@ contentsAt: aString namespace: aNamespace
 This is no error in itself, as the standard says. But a type or an element that is missing then is one: `src-resolve`. When `loadFile:` or `loadAt:` does not find its file, the rule is `schema_reference`.
 
 A file that is found and is wrong is an error, always.
+
+## A file with several addresses
+
+Two files can name each other, and a file is read only once. The loader knows that `a b.xsd` and `a%20b.xsd` are the same address, as RFC 3986 says. A locator gets the address as it is written in the schema, completed to a full address.
 
 ## The schema that a document names
 

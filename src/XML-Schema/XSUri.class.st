@@ -30,10 +30,7 @@ XSUri class >> forFile: aFileReference [
 			        (path beginsWith: '/') ifFalse: [ stream nextPut: $/ ].
 			        path do: [ :each |
 					        ('%#? ' includes: each)
-						        ifTrue: [
-								        stream
-									        nextPut: $%;
-									        nextPutAll: (each asInteger printStringHex padLeftTo: 2 with: $0) ]
+						        ifTrue: [ self putByte: each asInteger on: stream ]
 						        ifFalse: [ stream nextPut: each ] ] ].
 	^ self new
 		  scheme: 'file';
@@ -48,6 +45,14 @@ XSUri class >> from: aString [
 	^ self new read: aString trimBoth
 ]
 
+{ #category : 'private' }
+XSUri class >> putByte: aByte on: aStream [
+	"Write a byte in the form %20."
+
+	aStream nextPut: $%.
+	aStream nextPutAll: (aByte printStringHex padLeftTo: 2 with: $0)
+]
+
 { #category : 'operations' }
 XSUri class >> resolve: aString against: aBase [
 	"Answer the address that the reference aString has in a document with the address aBase, as a string. Without a base the reference stays as it is."
@@ -58,12 +63,19 @@ XSUri class >> resolve: aString against: aBase [
 
 { #category : 'converting' }
 XSUri >> asFileReference [
-	"Answer the file that I name, or nil when I am no address of a file."
+	"Answer the file on the disk that I name, or nil when I am no address of a file."
+
+	^ self asFileReferenceIn: FileSystem disk
+]
+
+{ #category : 'converting' }
+XSUri >> asFileReferenceIn: aFileSystem [
+	"Answer the file of aFileSystem that I name, or nil when I am no address of a file."
 
 	(scheme isNil or: [ scheme = 'file' ]) ifFalse: [ ^ nil ].
-	^ [ ((path copyReplaceAll: '+' with: '%2B') urlDecoded) asFileReference ]
-		  on: ZnCharacterEncodingError
-		  do: [ path asFileReference ]
+	^ aFileSystem referenceTo: ([ (path copyReplaceAll: '+' with: '%2B') urlDecoded ]
+			   on: ZnCharacterEncodingError
+			   do: [ path ])
 ]
 
 { #category : 'converting' }
@@ -136,6 +148,53 @@ XSUri >> fragment: anObject [
 	fragment := anObject
 ]
 
+{ #category : 'testing' }
+XSUri >> isUnreserved: aCharacter [
+	"Answer whether aCharacter never has a meaning in a URI, so that it needs no form with %."
+
+	^ aCharacter asInteger < 128 and: [ aCharacter isAlphaNumeric or: [ '-._~' includes: aCharacter ] ]
+]
+
+{ #category : 'private' }
+XSUri >> nextByteFrom: aStream [
+	"Answer the byte that the two digits after a % stand for. Answer nil, and read nothing, when they are no digits."
+
+	| position digits |
+	position := aStream position.
+	digits := (aStream next: 2) asArray collect: [ :each | '0123456789abcdef' indexOf: each asLowercase ].
+	(digits size = 2 and: [ digits allSatisfy: [ :each | each > 0 ] ]) ifTrue: [ ^ 16 * (digits first - 1) + digits second - 1 ].
+	aStream position: position.
+	^ nil
+]
+
+{ #category : 'private' }
+XSUri >> normalize: aString [
+
+	| input byte |
+	input := aString readStream.
+	^ String streamContents: [ :stream |
+			  [ input atEnd ] whileFalse: [
+					  | character |
+					  character := input next.
+					  byte := character = $% ifTrue: [ self nextByteFrom: input ].
+					  byte ifNil: [ self put: character on: stream ] ifNotNil: [
+							  (self isUnreserved: byte asCharacter)
+								  ifTrue: [ stream nextPut: byte asCharacter ]
+								  ifFalse: [ self putByte: byte on: stream ] ] ] ]
+]
+
+{ #category : 'converting' }
+XSUri >> normalized [
+	"Answer me in the form that all addresses of the same document have, as far as RFC 3986 tells it in the section 6.2.2. A character that cannot stand in a strict URI gets the form %20, and one that can always stand there loses it."
+
+	^ self copy
+		  authority: (authority ifNil: [ scheme = 'file' ifTrue: [ '' ] ] ifNotNil: [ (self normalize: authority) asLowercase ]);
+		  path: (self normalize: path);
+		  query: (query ifNotNil: [ self normalize: query ]);
+		  fragment: (fragment ifNotNil: [ self normalize: fragment ]);
+		  yourself
+]
+
 { #category : 'accessing' }
 XSUri >> path [
 
@@ -156,6 +215,21 @@ XSUri >> printOn: aStream [
 		nextPut: $(;
 		nextPutAll: self asString;
 		nextPut: $)
+]
+
+{ #category : 'private' }
+XSUri >> put: aCharacter on: aStream [
+	"Write a character as it is when it can stand in a strict URI, and else its bytes in UTF-8."
+
+	((self isUnreserved: aCharacter) or: [ ':/?#[]@!$&''()*+,;=' includes: aCharacter ])
+		ifTrue: [ aStream nextPut: aCharacter ]
+		ifFalse: [ aCharacter asString utf8Encoded do: [ :each | self putByte: each on: aStream ] ]
+]
+
+{ #category : 'private' }
+XSUri >> putByte: aByte on: aStream [
+
+	self class putByte: aByte on: aStream
 ]
 
 { #category : 'accessing' }

@@ -12,7 +12,8 @@ Class {
 		'targetNamespace',
 		'isChameleon',
 		'imports',
-		'included'
+		'included',
+		'normalizedUri'
 	],
 	#category : 'XML-Schema-Reading',
 	#package : 'XML-Schema',
@@ -66,6 +67,15 @@ XSSchemaDocument >> initialize [
 	isChameleon := false.
 	imports := Set new.
 	included := OrderedCollection new
+]
+
+{ #category : 'testing' }
+XSSchemaDocument >> isAt: aString [
+	"Answer whether aString is my address, in the form that XSUri>>normalized gives."
+
+	uri ifNil: [ ^ false ].
+	normalizedUri ifNil: [ normalizedUri := (XSUri from: uri) normalized asString ].
+	^ normalizedUri = aString
 ]
 
 { #category : 'accessing' }
