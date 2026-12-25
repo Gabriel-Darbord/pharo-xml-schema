@@ -30,7 +30,7 @@ XSReport >> printOn: aStream [
 	problems ifEmpty: [ aStream nextPutAll: 'valid' ] ifNotEmpty: [
 			aStream
 				print: problems size;
-				nextPutAll: ' problems' ].
+				nextPutAll: (' problem' asPluralBasedOn: problems size) ].
 	aStream nextPut: $)
 ]
 

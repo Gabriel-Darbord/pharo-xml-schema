@@ -99,6 +99,7 @@ XSSimpleTypeBuilder >> listFrom: aNode [
 				problem: 'cos-st-restricts.2.3.1.1'
 				reason: ('The definition of {1} forbids a list of it' format: { item label })
 				node: aNode ].
+	builder checkUseOf: item at: aNode.
 	^ XSListType of: item
 ]
 

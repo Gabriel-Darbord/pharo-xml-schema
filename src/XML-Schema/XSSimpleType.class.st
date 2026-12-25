@@ -191,6 +191,13 @@ XSSimpleType >> memberTypes [
 	^ { self }
 ]
 
+{ #category : 'testing' }
+XSSimpleType >> needsEnumeration [
+	"Answer whether nothing can use me before a restriction lists my values. This is so for NOTATION."
+
+	^ false
+]
+
 { #category : 'reading' }
 XSSimpleType >> normalize: aString [
 

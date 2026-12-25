@@ -46,6 +46,13 @@ XSSuiteReport >> contents [
 	"The figures and the explained differences, as Markdown."
 
 	^ String streamContents: [ :stream |
+			  stream
+				  << '# Results of the test suite of the W3C';
+				  lf;
+				  lf;
+				  << 'The tests write this page, see [conformance](conformance.md). Do not change it by hand.';
+				  lf;
+				  lf.
 			  self writeFiguresOn: stream.
 			  self writeDifferencesOn: stream ]
 ]

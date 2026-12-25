@@ -37,6 +37,12 @@ XSAtomicType >> isAtomic [
 	^ true
 ]
 
+{ #category : 'testing' }
+XSAtomicType >> needsEnumeration [
+
+	^ primitive name = 'NOTATION' and: [ (self facetNamed: 'enumeration') isNil ]
+]
+
 { #category : 'accessing' }
 XSAtomicType >> primitive [
 

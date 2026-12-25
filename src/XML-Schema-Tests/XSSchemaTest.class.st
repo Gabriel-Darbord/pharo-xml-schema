@@ -207,6 +207,19 @@ XSSchemaTest >> testNameOfANamespaceWithoutImportIsRefused [
 	self refuse: '<xs:element xmlns:o="urn:other" name="a" type="o:b"/>' for: 'src-resolve.4'
 ]
 
+{ #category : 'tests - components' }
+XSSchemaTest >> testNotationNeedsEnumeration [
+
+	self refuse: '<xs:element name="a" type="xs:NOTATION"/>' for: 'enumeration-required-notation'.
+	self refuse: '<xs:attribute name="a" type="xs:NOTATION"/>' for: 'enumeration-required-notation'.
+	self refuse: '<xs:simpleType name="l"><xs:list itemType="xs:NOTATION"/></xs:simpleType>' for: 'enumeration-required-notation'.
+	self
+		refuse: '<xs:complexType name="c"><xs:simpleContent><xs:extension base="xs:NOTATION"/></xs:simpleContent></xs:complexType>'
+		for: 'enumeration-required-notation'.
+	self schemaWith:
+		'<xs:notation name="gif" public="image/gif"/><xs:simpleType name="n"><xs:restriction base="xs:NOTATION"><xs:enumeration value="t:gif"/></xs:restriction></xs:simpleType><xs:attribute name="a" type="t:n"/>'
+]
+
 { #category : 'tests - documents' }
 XSSchemaTest >> testNothingIsReadFromTheNetwork [
 	"The loader asks its locator only. The null locator finds nothing."

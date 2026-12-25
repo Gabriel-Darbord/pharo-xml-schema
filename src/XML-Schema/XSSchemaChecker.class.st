@@ -67,6 +67,7 @@ XSSchemaChecker >> checkConsistencyOf: aParticle at: aNode [
 { #category : 'elements' }
 XSSchemaChecker >> checkElement: anElement at: aNode [
 
+	anElement type isSimpleType ifTrue: [ builder checkUseOf: anElement type at: aNode ].
 	anElement constraint ifNotNil: [ :constraint | self check: constraint of: anElement at: aNode ].
 	anElement head ifNotNil: [ :head |
 			(anElement type isDerivedFrom: head type excluding: head final) ifFalse: [
@@ -88,6 +89,7 @@ XSSchemaChecker >> checkExtension: aType of: aBase at: aNode [
 						 ifFalse: [ 'cos-ct-extends.1.1' ])
 				reason: ('The definition of {1} forbids an extension' format: { aBase label })
 				node: aNode ].
+	aBase isSimpleType ifTrue: [ builder checkUseOf: aBase at: aNode ].
 	aType hasSimpleContent ifTrue: [ ^ self ].
 	aBase hasSimpleContent ifTrue: [
 			^ builder

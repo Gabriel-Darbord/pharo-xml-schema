@@ -6,12 +6,22 @@ Class {
 	#superclass : 'XMLWellFormedParserTokenizer',
 	#instVars : [
 		'tagLine',
-		'tagColumn'
+		'tagColumn',
+		'replaced'
 	],
 	#category : 'XML-Schema-Reading',
 	#package : 'XML-Schema',
 	#tag : 'Reading'
 }
+
+{ #category : 'entity replacing' }
+XSTokenizer >> addPushedBackEntity: aPushedBackEntity [
+	"A few entities that name each other several times can stand for a huge text. So I count what I put in place of all of them."
+
+	replaced := replaced + aPushedBackEntity replacement size.
+	replaced > self entityLimit ifTrue: [ XMLLimitException signal: 'The entities stand for too much text' ].
+	^ super addPushedBackEntity: aPushedBackEntity
+]
 
 { #category : 'accessing' }
 XSTokenizer >> column [
@@ -20,12 +30,20 @@ XSTokenizer >> column [
 	^ streamReader currentColumnNumber
 ]
 
+{ #category : 'defaults' }
+XSTokenizer >> entityLimit [
+	"The number of characters that all entities of a document together can stand for."
+
+	^ 10000000
+]
+
 { #category : 'initialization' }
 XSTokenizer >> initialize [
 
 	super initialize.
 	tagLine := 1.
-	tagColumn := 1
+	tagColumn := 1.
+	replaced := 0
 ]
 
 { #category : 'accessing' }

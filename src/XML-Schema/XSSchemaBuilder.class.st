@@ -46,6 +46,7 @@ XSSchemaBuilder >> attributeFrom: aNode named: anXSName [
 	anXSName localName = 'xmlns' ifTrue: [ self problem: 'no-xmlns' reason: 'An attribute cannot have the name xmlns' node: aNode ].
 	anXSName namespace = XSName instanceNamespace ifTrue: [
 		self problem: 'no-xsi' reason: 'A schema cannot declare attributes of the namespace of xsi:type' node: aNode ].
+	self checkUseOf: attribute type at: aNode.
 	attribute constraint: (self constraintFrom: aNode for: attribute type rule: 'a-props-correct').
 	^ attribute
 ]
@@ -196,6 +197,16 @@ XSSchemaBuilder >> checkRestrictedGroup: aDefinition rule: aRule [
 									 aDefinition name.
 									 problem reason })
 						node: aDefinition node ] ]
+]
+
+{ #category : 'errors' }
+XSSchemaBuilder >> checkUseOf: aSimpleType at: aNode [
+
+	aSimpleType needsEnumeration ifTrue: [
+			self
+				problem: 'enumeration-required-notation'
+				reason: 'Only a restriction of NOTATION that lists its values can be used'
+				node: aNode ]
 ]
 
 { #category : 'accessing' }

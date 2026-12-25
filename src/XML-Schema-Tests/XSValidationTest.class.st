@@ -145,6 +145,43 @@ XSValidationTest >> testEntities [
 	self assert: (report problems collect: [ :each | each rule ]) equals: #( 'cvc-simple-type.2.1' )
 ]
 
+{ #category : 'tests - documents' }
+XSValidationTest >> testEntitiesThatGrow [
+	"Each entity names the one before ten times."
+
+	| schema document report |
+	schema := XSSchema fromString:
+		          '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="a" type="xs:string"/></xs:schema>'.
+	document := [ :levels |
+		            String streamContents: [ :stream |
+				            stream << '<!DOCTYPE a [<!ENTITY e0 "0123456789">'.
+				            1 to: levels do: [ :level |
+						            stream << '<!ENTITY e' print: level.
+						            stream << ' "'.
+						            10 timesRepeat: [
+								            stream << '&e' print: level - 1.
+								            stream << ';' ].
+						            stream << '">' ].
+				            stream << ']><a>&e' print: levels.
+				            stream << ';</a>' ] ].
+	self assert: (schema validate: (document value: 2)) isValid.
+	report := schema validate: (document value: 9).
+	self assert: (report problems collect: [ :each | each rule ] as: Array) equals: #( 'well-formed' )
+]
+
+{ #category : 'tests - documents' }
+XSValidationTest >> testExternalEntityIsNotRead [
+
+	| schema file report |
+	schema := XSSchema fromString:
+		          '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="a" type="xs:string"/></xs:schema>'.
+	file := FileReference newTempFilePrefix: 'entity' suffix: '.txt'.
+	[
+		file writeStreamDo: [ :stream | stream << 'secret' ].
+		report := schema validate: ('<!DOCTYPE a [<!ENTITY x SYSTEM "{1}">]><a>&x;</a>' format: { (XSUri forFile: file) }).
+		self assert: (report problems collect: [ :each | each rule ] as: Array) equals: #( 'well-formed' ) ] ensure: [ file ensureDelete ]
+]
+
 { #category : 'tests - elements' }
 XSValidationTest >> testFixedAndDefault [
 
