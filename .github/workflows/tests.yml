@@ -1,0 +1,46 @@
+name: Tests
+
+# Runs the unit tests and the whole test suite of the W3C on one version of
+# Pharo. ci.yml and optional.yml call it.
+on:
+  workflow_call:
+    inputs:
+      smalltalk:
+        description: The image, as smalltalkCI names it.
+        type: string
+        required: true
+      optional:
+        description: Whether the run passes even when a test fails.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ inputs.optional }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # It comes under the document licence of the W3C, so this repository
+      # holds no copy.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: w3c/xsdtests
+          ref: 7bc3365c652a322f3d762021b3879eb92dae7e30
+          path: xsdtests
+      - uses: hpi-swa/setup-smalltalkCI@c0a3a3b942ac515b6c3846ca2f65802d353757ef # 1.6.3
+        with:
+          smalltalk-image: ${{ inputs.smalltalk }}
+      # Metacello loads the dependencies from GitHub, under its rate limit.
+      - run: smalltalkci -s ${{ inputs.smalltalk }}
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          XSDTESTS: ${{ github.workspace }}/xsdtests
+          XSDTESTS_REPORT: ${{ github.workspace }}/docs
+        timeout-minutes: 20
+      - name: Check that the pages with the results are up to date
+        run: git diff --exit-code docs

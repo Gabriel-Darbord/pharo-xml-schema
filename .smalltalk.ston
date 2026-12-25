@@ -1,0 +1,13 @@
+SmalltalkCISpec {
+	#loading : [
+		SCIMetacelloLoadSpec {
+			#baseline : 'XMLSchemaValidation',
+			#directory : 'src',
+			#load : [ 'default', 'Suite' ],
+			#platforms : [ #pharo ]
+		}
+	],
+	#testing : {
+		#packages : [ 'XML-Schema-Tests', 'XML-Schema-Suite' ]
+	}
+}
