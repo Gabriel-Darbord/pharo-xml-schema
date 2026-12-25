@@ -19,6 +19,37 @@ XSResultTest >> schema [
 ]
 
 { #category : 'tests' }
+XSResultTest >> testDatesOfPharo [
+
+	| found |
+	(XSValidator on: self schema)
+		whenElementEnds: [ :each | each name localName = 'day' ifTrue: [ found := each asObject ] ];
+		validate: '<order><total>1</total><day>2026-12-25</day></order>'.
+	self assert: found asDate equals: (Date year: 2026 month: 12 day: 25)
+]
+
+{ #category : 'tests' }
+XSResultTest >> testElementsAreNotKept [
+	"A large file does not fill the memory: an element that has ended is free."
+
+	| schema document found |
+	schema := XSSchema fromString:
+		          '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="r"><xs:complexType><xs:sequence><xs:element name="n" type="xs:int" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element></xs:schema>'.
+	document := String streamContents: [ :stream |
+			            stream << '<r>'.
+			            1 to: 1000 do: [ :each | stream << '<n>' << each printString << '</n>' ].
+			            stream << '</r>' ].
+	found := WeakArray new: 1001.
+	(XSValidator on: schema)
+		whenElementEnds: [ :each |
+				found at: each position + each depth put: each.
+				each depth = 0 ifTrue: [
+							Smalltalk garbageCollect.
+							self assert: (found count: [ :one | one isNotNil ]) < 10 ] ];
+		validate: document
+]
+
+{ #category : 'tests' }
 XSResultTest >> testElementsWhileReading [
 
 	| found |
@@ -115,10 +146,45 @@ XSResultTest >> testTreeWithProblem [
 ]
 
 { #category : 'tests' }
+XSResultTest >> testTypesOfAttributes [
+
+	| tree found |
+	tree := XMLDOMParser parse: '<order n="7"><total>1</total></order>'.
+	found := (self schema validateTree: tree) assessmentOf: tree root.
+	self assert: (found attributes collect: [ :each | each name localName -> each type name localName ] as: Array) equals: {
+			('n' -> 'int').
+			('paid' -> 'boolean') }.
+	self deny: (found attributeNamed: 'n') isDefault.
+	self assert: (found attributeNamed: 'paid') isDefault
+]
+
+{ #category : 'tests' }
 XSResultTest >> testValidatorCanBeUsedAgain [
 
 	| validator |
 	validator := XSValidator on: self schema.
 	self deny: (validator validate: '<order><total>x</total></order>') isValid.
 	self assert: (validator validate: '<order><total>1</total></order>') isValid
+]
+
+{ #category : 'tests' }
+XSResultTest >> testValuesOfSeveralKinds [
+
+	| schema values |
+	schema := XSSchema fromString:
+		          '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:p="urn:p"><xs:element name="r"><xs:complexType><xs:sequence><xs:any processContents="lax" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+	<xs:simpleType name="list"><xs:list itemType="xs:decimal"/></xs:simpleType><xs:simpleType name="size"><xs:union memberTypes="xs:int xs:token"/></xs:simpleType></xs:schema>'.
+	values := OrderedCollection new.
+	(XSValidator on: schema)
+		whenElementEnds: [ :each | each depth = 1 ifTrue: [ values add: each asObject ] ];
+		validate: '<r xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<v xsi:type="list">1 2.5</v><v xsi:type="size">12</v><v xsi:type="size"> very  large </v><v xsi:type="xs:hexBinary">0aFF</v><v xsi:type="xs:boolean">1</v><v xsi:type="xs:QName">xs:int</v><v>no type</v></r>'.
+	self assert: values asArray equals: {
+			#( 1 2.5s1 ).
+			12.
+			'very large'.
+			#[ 10 255 ].
+			true.
+			(XSName schema: 'int').
+			nil }
 ]

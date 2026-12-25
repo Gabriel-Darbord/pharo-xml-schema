@@ -3,7 +3,7 @@ I validate documents against a schema. I get the elements of a document one afte
 
 	(XSValidator on: schema)
 		whenElementEnds: [ :element | element value ifNotNil: [ :value | value value traceCr ] ];
-		validate: 'order.xml' asFileReference
+		validateFile: 'order.xml' asFileReference
 "
 Class {
 	#name : 'XSValidator',

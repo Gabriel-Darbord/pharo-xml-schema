@@ -8,3 +8,10 @@ Class {
 	#package : 'XML-Schema',
 	#tag : 'Validation'
 }
+
+{ #category : 'accessing' }
+XSAttributeAssessment >> type [
+	"Answer nil when a wildcard let me in without a declaration."
+
+	^ declaration ifNotNil: [ declaration type ]
+]

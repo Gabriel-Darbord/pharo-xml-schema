@@ -26,7 +26,7 @@ XSTreeWalker >> attributesOf: anElement [
 
 	^ Array streamContents: [ :stream |
 			  anElement attributeNodesDo: [ :each |
-				  (each name beginsWith: 'xmlns') ifFalse: [ stream nextPut: (self nameOf: each) -> each value ] ] ]
+				  (each name = 'xmlns' or: [ each name beginsWith: 'xmlns:' ]) ifFalse: [ stream nextPut: (self nameOf: each) -> each value ] ] ]
 ]
 
 { #category : 'walking' }

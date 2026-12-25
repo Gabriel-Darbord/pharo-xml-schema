@@ -1,8 +1,9 @@
 "
 I am the result of the validation of a tree in memory. I know what was found out about each element of it.
 
-	report := schema validateTree: (XMLDOMParser parse: '<total>12.50</total>').
-	report valueOf: report tree root
+	tree := XMLDOMParser parse: '<total>12.50</total>'.
+	report := schema validateTree: tree.
+	report valueOf: tree root
 "
 Class {
 	#name : 'XSTreeReport',
