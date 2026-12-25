@@ -74,13 +74,19 @@ XSSchemaTest >> testAddressesOfTheSameFile [
 
 { #category : 'tests - documents' }
 XSSchemaTest >> testAnnotationDefinesNothing [
-	"An annotation can hold any elements, also some that look like definitions."
+	"An annotation can hold any elements, also some that look like definitions. It can stand in the schema itself or in a definition."
 
-	self
-		assert: (self schemaWith:
-				 '<xs:element name="a"><xs:annotation><xs:appinfo><key name="k"/><key name="k"/><xs:key name="k"/></xs:appinfo></xs:annotation><xs:key name="k"><xs:selector xpath="b"/><xs:field xpath="@id"/></xs:key></xs:element>')
-				identityConstraints size
-		equals: 1
+	| key element |
+	key := '<xs:key name="k"><xs:selector xpath="b"/><xs:field xpath="@id"/></xs:key>'.
+	element := '<xs:element name="a">{1}' , key , '</xs:element>'.
+	#( '<xs:annotation><xs:appinfo><key name="k"/><key name="k"/><xs:key name="k"/></xs:appinfo></xs:annotation>'
+	   '<xs:annotation><xs:documentation><xs:unique name="u"/><xs:keyref name="r" refer="x"/></xs:documentation></xs:annotation>' )
+		do: [ :annotation |
+				{
+					(element format: { annotation }).
+					(annotation , (element format: #( '' ))).
+					((element format: #( '' )) , annotation) } do: [ :definitions |
+					self assert: (self schemaWith: definitions) identityConstraints size equals: 1 ] ]
 ]
 
 { #category : 'tests - documents' }
@@ -271,6 +277,21 @@ XSSchemaTest >> testFilesInMemory [
 		raise: XSInvalidSchema
 ]
 
+{ #category : 'tests - documents' }
+XSSchemaTest >> testFilesWithSpecialNames [
+	"A path can have letters outside of ASCII, and characters that have the form %20 in an address, also both together."
+
+	| root |
+	root := FileSystem memory root.
+	#( 'a' 'é' 'a b' 'é b' 'Été 2024' 'é#b' 'é?b' 'é%b' '100%' 'é%20b' 'a+b' 'é+ b' '日本 語' ) do: [ :name |
+			| file |
+			file := (root / name) ensureCreateDirectory / (name , '.xsd').
+			file writeStreamDo: [ :stream |
+				stream << '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="a"/></xs:schema>' ].
+			self assert: ((XSUri forFile: file) asFileReferenceIn: root fileSystem) equals: file.
+			self assert: (XSSchema fromFile: file) elements size equals: 1 ]
+]
+
 { #category : 'tests - rules' }
 XSSchemaTest >> testIdentityConstraints [
 
@@ -341,9 +362,49 @@ XSSchemaTest >> testIncludeWithoutNamespaceTakesTheNamespace [
 ]
 
 { #category : 'tests - documents' }
+XSSchemaTest >> testLocationWithSpecialCharacters [
+	"These locations lead to the same file."
+
+	| directory |
+	directory := FileSystem memory root.
+	directory / 'é a.xsd' writeStreamDo: [ :stream |
+		stream << '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="a"/></xs:schema>' ].
+	#( 'é%20a.xsd' 'é a.xsd' '%C3%A9%20a.xsd' '%c3%a9 a.xsd' ) doWithIndex: [ :location :index |
+			| file |
+			file := directory / ('main{1}.xsd' format: { index }).
+			file writeStreamDo: [ :stream |
+				stream << '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:include schemaLocation="' << location
+				<< '"/></xs:schema>' ].
+			self assert: (XSSchema fromFile: file) elements size equals: 1 ]
+]
+
+{ #category : 'tests - documents' }
 XSSchemaTest >> testNameOfANamespaceWithoutImportIsRefused [
 
 	self refuse: '<xs:element xmlns:o="urn:other" name="a" type="o:b"/>' for: 'src-resolve.4'
+]
+
+{ #category : 'tests - documents' }
+XSSchemaTest >> testNetworkLocatorWithSpecialCharacters [
+	"The server is in this image. An address can have characters that a strict URI has not."
+
+	| server names |
+	names := OrderedCollection new.
+	server := ZnServer on: 0.
+	server
+		bindingAddress: NetNameResolver loopBackAddress;
+		onRequestRespond: [ :request |
+				names add: request uri pathSegments last.
+				ZnResponse ok: (ZnEntity bytes: #[ 60 97 47 62 ]) ];
+		start.
+	[
+		#( 'é%20a.xsd' 'é a.xsd' '%C3%A9%20a.xsd' 'a%.xsd' ) do: [ :each |
+				| address |
+				address := 'http://127.0.0.1:{1}/{2}' format: {
+						           server port.
+						           each }.
+				self assert: (XSNetworkLocator new contentsAt: address namespace: nil) equals: #[ 60 97 47 62 ] ] ] ensure: [ server stop ].
+	self assert: names asArray equals: #( 'é a.xsd' 'é a.xsd' 'é a.xsd' 'a%.xsd' )
 ]
 
 { #category : 'tests - documents' }
@@ -354,6 +415,7 @@ XSSchemaTest >> testNormalizedAddresses [
 	self assert: (normalize value: 'file:/a b/%7ex%2fy.xsd') equals: 'file:///a%20b/~x%2Fy.xsd'.
 	self assert: (normalize value: 'http://Example.org/é%.xsd?q=1#f') equals: 'http://example.org/%C3%A9%25.xsd?q=1#f'.
 	self assert: (normalize value: 'file:///%C3%a9.xsd') equals: (normalize value: 'file:///é.xsd').
+	self assert: (normalize value: 'http://Me:Secret@Example.org/') equals: 'http://Me:Secret@example.org/'.
 	self assert: (normalize value: 'types.xsd') equals: 'types.xsd'
 ]
 

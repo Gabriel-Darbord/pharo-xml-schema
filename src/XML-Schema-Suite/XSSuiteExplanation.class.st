@@ -118,20 +118,6 @@ XSSuiteExplanation class >> elementInsteadOfChoice [
 		yourself
 ]
 
-{ #category : 'explanations' }
-XSSuiteExplanation class >> emptyPath [
-	<explanation>
-
-	^ self new
-		rule: 'c-selector-xpath.2.1';
-		sentence: 'Selector ::= Path ( ''|'' Path )*';
-		reason: 'The path of a selector is empty. The grammar needs at least one step.';
-		tests: #(
-			'MS-Additional2006-07-15/addB194/addB194/schema'
-		);
-		yourself
-]
-
 { #category : 'accessing' }
 XSSuiteExplanation class >> for: aCase [
 	"Answer the explanation of the different answer to this test, or nil."

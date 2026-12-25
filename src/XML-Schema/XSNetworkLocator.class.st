@@ -16,16 +16,18 @@ Class {
 
 { #category : 'locating' }
 XSNetworkLocator >> contentsAt: aString namespace: aNamespace [
+	"The client takes only the characters of a strict URI."
 
-	| client |
-	(#( 'http' 'https' ) includes: (XSUri from: aString) scheme) ifFalse: [ ^ nil ].
+	| uri client |
+	uri := XSUri from: aString.
+	(#( 'http' 'https' ) includes: uri scheme) ifFalse: [ ^ nil ].
 	client := ZnClient new
 		          timeout: timeout;
 		          enforceHttpSuccess: true;
 		          beBinary;
 		          yourself.
 	^ [
-		  [ client get: aString ]
+		  [ client get: uri normalized asString ]
 			  on: Error
 			  do: [ nil ] ] ensure: [ client close ]
 ]

@@ -5,13 +5,13 @@ The tests write this page, see [conformance](conformance.md). Do not change it b
 | Contributor | Schema tests | As expected | Document tests | As expected | Share |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | IBM | 32 | 27 | 17 | 12 | 79.59 % |
-| Microsoft | 9676 | 9670 | 4718 | 4691 | 99.77 % |
+| Microsoft | 9676 | 9671 | 4718 | 4691 | 99.77 % |
 | NIST | 3953 | 3953 | 19217 | 19217 | 100.00 % |
 | S. Tsao, The Boeing Company + J. Zingoni, University of Bologna | 6 | 6 | 12 | 12 | 100.00 % |
 | SUN | 681 | 681 | 929 | 928 | 99.93 % |
 | Saxonica | 43 | 33 | 87 | 55 | 67.69 % |
 | auto-generated | 1 | 1 | 91 | 91 | 100.00 % |
-| **All** | 14392 | 14371 | 25071 | 25006 | 99.78 % |
+| **All** | 14392 | 14372 | 25071 | 25006 | 99.78 % |
 
 ## anyURI (Datatypes, section 3.2.17)
 
@@ -21,14 +21,6 @@ Every string of the test is a legal value: characters that an address may not ha
 
 - `MS-DataTypes2006-07-15/anyURI_a004_1339/anyURI_a004_1339.i/instance`: expected invalid, here valid
 - `MS-DataTypes2006-07-15/anyURI_b006_1356/anyURI_b006_1356/schema`: expected invalid, here valid
-
-## c-selector-xpath.2.1
-
-> Selector ::= Path ( '|' Path )*
-
-The path of a selector is empty. The grammar needs at least one step.
-
-- `MS-Additional2006-07-15/addB194/addB194/schema`: expected valid, here invalid
 
 ## cos-equiv-derived-ok-rec.2
 
