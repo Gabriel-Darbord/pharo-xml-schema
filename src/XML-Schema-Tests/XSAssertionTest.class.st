@@ -240,6 +240,22 @@ XSAssertionTest >> testOpenDefaultOfAnotherType [
 ]
 
 { #category : 'tests - problems' }
+XSAssertionTest >> testOpenSpaces [
+	"Nobody knows whether a union keeps the spaces, so nobody knows whether there is a text."
+
+	| schema report |
+	#( 'count(b/text()) = 1' 'empty(b/text())' 'exists(b/node())' ) do: [ :each |
+			schema := self schema:
+				          '<xs:simpleType name="n"><xs:restriction base="xs:token"><xs:assertion test="count(1 to 5000000) gt 0"/></xs:restriction></xs:simpleType>
+<xs:simpleType name="u"><xs:union memberTypes="n xs:string"/></xs:simpleType>
+<xs:element name="a"><xs:complexType><xs:sequence><xs:element name="b" type="u"/></xs:sequence><xs:assert test="' , each
+				          , '"/></xs:complexType></xs:element>'.
+			report := schema validate: '<a><b> </b></a>'.
+			self assert: report outcome equals: 'undecided'.
+			self assert: report problems size equals: 2 ]
+]
+
+{ #category : 'tests - problems' }
 XSAssertionTest >> testOpenValueInTheSchema [
 	"A value in the schema that nobody can check does not make the schema wrong."
 
@@ -359,6 +375,33 @@ XSAssertionTest >> testTooMuchContent [
 	self assert: (validator validate: '<r a="x"><i>1</i><i>2</i></r>') isValid
 ]
 
+{ #category : 'tests - complex types' }
+XSAssertionTest >> testTypeOfAUnionValue [
+	"The type of an element or attribute is the declared union, and the type of its value is that of the member."
+
+	#( 'not(b instance of element(b, xs:string))' 'not(@c instance of attribute(c, xs:string))'
+	   'b instance of element(b, xs:anySimpleType)' '@c instance of attribute(c, xs:anySimpleType)'
+	   'data(b) instance of xs:string' 'data(@c) instance of xs:string' ) do: [ :each |
+		self assertEmpty: (self rulesOf: '<a c="x"><b>x</b></a>' in: (self schemaWithOpenValues: each type: 'u')) ]
+]
+
+{ #category : 'tests - problems' }
+XSAssertionTest >> testTypeOfAnOpenAttribute [
+	"The declaration gives the type, also when nobody knows whether the value is right."
+
+	#( '@c instance of attribute(c, xs:int)' 'exists(attribute::attribute(c, xs:int))' 'exists(@c[. instance of attribute(*, xs:int)])'
+	   'not(@c instance of attribute(c, xs:untypedAtomic))' 'not(@c instance of attribute(c, xs:date))'
+	   'b instance of element(b, xs:int)' ) do: [ :each |
+			| schema |
+			schema := self schemaWithOpenValues: each type: 't'.
+			self assertEmpty: (self rulesOf: '<a c="4"><b>4</b></a>' in: schema).
+			self assert: (self rulesOf: '<a c="5"><b>5</b></a>' in: schema) asArray equals: #( 'resource-limit' 'resource-limit' ) ].
+	self
+		assertCollection:
+		(self rulesOf: '<a c="5"><b>5</b></a>' in: (self schemaWithOpenValues: 'not(@c instance of attribute(c, xs:int))' type: 't'))
+		hasSameElements: #( 'resource-limit' 'cvc-assertion' 'resource-limit' )
+]
+
 { #category : 'tests - problems' }
 XSAssertionTest >> testUnsupportedExpression [
 	"The schema is not used, and the problem does not say that it is wrong."
@@ -389,7 +432,8 @@ XSAssertionTest >> testValue [
 XSAssertionTest >> testValueOfTheOwnElement [
 	"The value of the element is its content, whatever way leads to the element."
 
-	#( '.' 'self::a' 'self::node()' '(self::a)[1]' '@v/..' 'string(self::a)' 'string(@v/..)' ) do: [ :each |
+	#( '.' 'self::a' 'self::node()' '(self::a)[1]' '@v/..' 'string(self::a)' 'string(@v/..)' 'root(@v)' 'string(root(@v))'
+	   'root(.)' ) do: [ :each |
 			| schema |
 			schema := self schema:
 				          ('<xs:element name="a"><xs:complexType mixed="true"><xs:sequence><xs:element name="b" type="xs:string"/></xs:sequence><xs:attribute name="v"/><xs:assert test="{1} = &quot;x&quot;"/></xs:complexType></xs:element>'

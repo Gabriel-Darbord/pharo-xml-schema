@@ -30,6 +30,19 @@ XSElementAssessment11 >> addInheritableTo: aDictionary [
 	parent ifNotNil: [ parent addInheritableTo: aDictionary ]
 ]
 
+{ #category : 'assertions' }
+XSElementAssessment11 >> addTextNode: aString [
+
+	(validator retention addText: aString) ifNotNil: [ :order |
+			| kept |
+			kept := XSDataText new
+				        string: aString;
+				        order: order;
+				        yourself.
+			self hasOpenString ifTrue: [ kept openRule: openRule ].
+			node addChild: kept ]
+]
+
 { #category : 'attributes' }
 XSElementAssessment11 >> addUndeclaredAttribute: anXSName value: aString for: aWildcard [
 	"A type above mine can still know the type of the attribute."
@@ -56,6 +69,7 @@ XSElementAssessment11 >> attributePairs [
 	^ attributes collect: [ :each |
 			  | pair |
 			  pair := XSDataAttribute name: each name string: (self stringOf: each type: each type) value: each value.
+			  pair type: each type.
 			  each openRule ifNotNil: [ :rule |
 					  pair openRule: rule.
 					  each type isUnion ifTrue: [ pair hideString ] ].
@@ -135,12 +149,20 @@ XSElementAssessment11 >> endNode [
 	"All that is in me is known now, but not yet for my own assertions: they see me without a type."
 
 	node ifNil: [ ^ self ].
-	node openRule: openRule.
 	self keepWords.
-	isSkipped ifTrue: [ ^ self ].
+	isSkipped ifTrue: [ ^ openRule ifNotNil: [ self endUncheckedNode ] ].
+	node openRule: openRule.
 	isNilled ifTrue: [ ^ node beNilled ].
 	self hasSimpleContent ifTrue: [ ^ self keepText: (self stringOf: self type: type simpleContent) ].
 	(isDefault and: [ lexical isNotNil ]) ifTrue: [ self keepText: lexical ]
+]
+
+{ #category : 'content' }
+XSElementAssessment11 >> endUncheckedNode [
+	"Nobody knows my type. When I am empty, I can still have a default value, so there is a text that nobody knows."
+
+	node beUncheckedFor: openRule.
+	node children ifEmpty: [ self addTextNode: '' ]
 ]
 
 { #category : 'types' }
@@ -218,15 +240,7 @@ XSElementAssessment11 >> isRetaining [
 { #category : 'assertions' }
 XSElementAssessment11 >> keepText: aString [
 
-	| kept |
-	aString ifEmpty: [ ^ self ].
-	(validator retention addText: aString) ifNotNil: [ :order |
-			kept := XSDataText new
-				        string: aString;
-				        order: order;
-				        yourself.
-			self hasOpenString ifTrue: [ kept openRule: openRule ].
-			node addChild: kept ]
+	aString ifNotEmpty: [ self addTextNode: aString ]
 ]
 
 { #category : 'assertions' }
@@ -313,10 +327,7 @@ XSElementAssessment11 >> skippedPairs: anArray [
 	^ anArray collect: [ :each |
 			  | pair |
 			  pair := XSDataAttribute name: each key string: each value value: nil.
-			  openRule ifNotNil: [
-					  pair
-						  openRule: openRule;
-						  hideString ].
+			  openRule ifNotNil: [ pair beUncheckedFor: openRule ].
 			  pair ]
 ]
 
@@ -366,7 +377,7 @@ XSElementAssessment11 >> text: aString [
 
 	super text: aString.
 	node ifNil: [ ^ self ].
-	self hasSimpleContent ifFalse: [
+	(isSkipped or: [ self hasSimpleContent not ]) ifTrue: [
 			words ifNil: [ words := WriteStream on: String new ].
 			words nextPutAll: aString ]
 ]

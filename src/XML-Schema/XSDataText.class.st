@@ -12,6 +12,13 @@ Class {
 	#tag : 'Expressions'
 }
 
+{ #category : 'evaluating' }
+XSDataText >> checkExistence [
+	"A text of nothing but spaces can go away, and an empty one can be a default value. That depends on the type of the element."
+
+	(string allSatisfy: [ :each | each isSeparator ]) ifTrue: [ self checkKnown ]
+]
+
 { #category : 'accessing' }
 XSDataText >> kind [
 

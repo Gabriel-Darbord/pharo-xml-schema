@@ -63,9 +63,10 @@ XSFunctionCall >> isInAlternativeProfile [
 
 { #category : 'testing' }
 XSFunctionCall >> needsContent [
-	"Some functions take the current item when they have no argument. Some only look at the name or the namespaces of an element, which is their last argument."
+	"Some functions take the current item when they have no argument. The function root answers an element also for an attribute. Some only look at the name or the namespaces of an element, which is their last argument."
 
-	(arguments isEmpty and: [ #( 'string' 'string-length' 'normalize-space' 'number' 'root' ) includes: name ]) ifTrue: [ ^ true ].
+	(arguments isEmpty and: [ #( 'string' 'string-length' 'normalize-space' 'number' ) includes: name ]) ifTrue: [ ^ true ].
+	name = 'root' ifTrue: [ ^ true ].
 	(#( 'name' 'local-name' 'namespace-uri' 'node-name' 'in-scope-prefixes' 'resolve-QName' 'namespace-uri-for-prefix' ) includes:
 		 name) ifFalse: [ ^ super needsContent ].
 	arguments ifEmpty: [ ^ false ].

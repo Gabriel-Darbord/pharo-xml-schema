@@ -32,12 +32,12 @@ This is the answer of Pharo 14 on a computer with an Apple processor:
 
 | Validation | Assertion | Milliseconds | Memory in KB | Kept nodes and characters |
 | --- | --- | ---: | ---: | ---: |
-| while reading | none | 303 | 76 | 0 |
-| while reading | on each record | 529 | 74 | 39 |
-| while reading | on the root | 558 | 26638 | 768895 |
-| of a tree | none | 530 | 56569 | all |
-| of a tree | on each record | 760 | 76883 | all |
-| of a tree | on the root | 840 | 77045 | all |
+| while reading | none | 293 | 52 | 0 |
+| while reading | on each record | 456 | 65 | 39 |
+| while reading | on the root | 508 | 28825 | 768895 |
+| of a tree | none | 464 | 57096 | all |
+| of a tree | on each record | 719 | 79611 | all |
+| of a tree | on the root | 741 | 79755 | all |
 
 A document with a million records and 93 megabytes took 24 seconds on the same computer. It needed 78 KB, and never kept more than 41 nodes and characters.
 

@@ -1,5 +1,5 @@
 "
-I am an attribute in the tree that an assertion sees. My value has the type that validation found, or no type when the attribute was not validated.
+I am an attribute in the tree that an assertion sees. I have the type of my declaration, or no type when the attribute was not validated. The type of my value can be another one: that of a member, when my type is a union.
 "
 Class {
 	#name : 'XSDataAttribute',
@@ -18,6 +18,13 @@ Class {
 XSDataAttribute class >> name: anXSName string: aString value: aSimpleValue [
 
 	^ self new setName: anXSName string: aString value: aSimpleValue
+]
+
+{ #category : 'building' }
+XSDataAttribute >> beUncheckedFor: aString [
+
+	super beUncheckedFor: aString.
+	self hideString
 ]
 
 { #category : 'axes' }

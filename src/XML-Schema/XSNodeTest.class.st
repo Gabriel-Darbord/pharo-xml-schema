@@ -36,6 +36,7 @@ XSNodeTest >> accepts: anItem [
 	anItem isNode ifFalse: [ ^ false ].
 	(kind isNil or: [ kind = anItem kind ]) ifFalse: [ ^ false ].
 	(nameTest isNil or: [ nameTest matches: anItem name ]) ifFalse: [ ^ false ].
+	anItem checkExistence.
 	type ifNil: [ ^ true ].
 	^ (anItem isNilled not or: [ allowsNil ]) and: [ type value: anItem ]
 ]
@@ -44,6 +45,15 @@ XSNodeTest >> accepts: anItem [
 XSNodeTest >> beNameTest [
 
 	isNameTest := true
+]
+
+{ #category : 'testing' }
+XSNodeTest >> isAttributeTestBeyond: aCollection [
+	"Answer whether I can accept an attribute that is not in aCollection. I cannot when I ask for one name and the attribute is there."
+
+	(kind isNil or: [ kind = 'attribute' ]) ifFalse: [ ^ false ].
+	(nameTest isNil or: [ nameTest isOneName not ]) ifTrue: [ ^ true ].
+	^ aCollection noneSatisfy: [ :each | nameTest matches: each name ]
 ]
 
 { #category : 'testing' }

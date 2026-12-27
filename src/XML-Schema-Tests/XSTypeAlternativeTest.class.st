@@ -19,6 +19,25 @@ XSTypeAlternativeTest >> messages [
 <xs:complexType name="text"><xs:complexContent><xs:restriction base="m"><xs:sequence/><xs:attribute name="size" type="xs:int" default="7"/></xs:restriction></xs:complexContent></xs:complexType>'
 ]
 
+{ #category : 'running' }
+XSTypeAlternativeTest >> schemaWithAlternative: aCondition assert: anExpression [
+	"The element b has the type A in any case. An assertion around it looks at it."
+
+	^ self schema:
+		  ('<xs:complexType name="A"><xs:simpleContent><xs:extension base="xs:int"><xs:attribute name="a"/><xs:attribute name="x" type="xs:int"/><xs:attribute name="d" type="xs:int" default="3"/></xs:extension></xs:simpleContent></xs:complexType>
+<xs:element name="r"><xs:complexType><xs:sequence><xs:element name="b" type="A" default="5" nillable="true"><xs:alternative test="{1}" type="A"/></xs:element></xs:sequence><xs:assert test="{2}"/></xs:complexType></xs:element>'
+			   format: {
+					   aCondition.
+					   anExpression })
+]
+
+{ #category : 'running' }
+XSTypeAlternativeTest >> slowCondition [
+	"With a long attribute a, this needs more work than the limit allows."
+
+	^ ' or ' join: ((1 to: 500) collect: [ :each | '@a = &quot;' , each printString , '&quot;' ])
+]
+
 { #category : 'tests' }
 XSTypeAlternativeTest >> testChosenAlternativeAndDefaults [
 
@@ -107,12 +126,11 @@ XSTypeAlternativeTest >> testInvalidAlternatives [
 XSTypeAlternativeTest >> testOpenAlternative [
 	"When a limit stops the choice of a type, nothing in the element is checked and nothing in it is called wrong."
 
-	| condition schema large |
-	condition := ' or ' join: ((1 to: 500) collect: [ :each | '@a = &quot;' , each printString , '&quot;' ]).
+	| schema large |
 	large := String new: 80000 withAll: $x.
 	schema := self schema:
 		          '<xs:element name="n" type="xs:int"/><xs:element name="r"><xs:complexType><xs:sequence><xs:element name="i" type="xs:anyType"><xs:alternative test="'
-		          , condition
+		          , self slowCondition
 		          ,
 		          '" type="xs:int"/></xs:element></xs:sequence><xs:assert test="i lt 10"/><xs:assert test="not(i/n = 1)"/><xs:assert test="count(i) = 1"/></xs:complexType></xs:element>'.
 	self
@@ -136,6 +154,43 @@ XSTypeAlternativeTest >> testTheTypeCounts [
 	self assert: (self rulesOf: '<r kind="n"><v>x</v></r>' in: self messages) equals: #( 'cvc-datatype-valid.1.2.1' ).
 	self assert: (self rulesOf: '<r kind="t"><v>1</v></r>' in: self messages) equals: #( 'cvc-complex-type.2.1' ).
 	self assert: (self rulesOf: '<r kind="x"/>' in: self messages) equals: #( 'cvc-type.3.1.3' )
+]
+
+{ #category : 'tests' }
+XSTypeAlternativeTest >> testUnknownTypeLeavesAssertionOpen [
+	"Without its type nobody knows the default attributes, the types and the default value of an element."
+
+	| slow start |
+	slow := self slowCondition.
+	start := '<r><b x="1" a="' , (String new: 80000 withAll: $x) , '"'.
+	{
+		('b instance of element(b, xs:int)' -> '>5</b>').
+		('b/@x instance of attribute(x, xs:int)' -> '>5</b>').
+		('exists(b/@d)' -> '>5</b>').
+		('b/@d = 3' -> '>5</b>').
+		('count(b/@*) = 3' -> '>5</b>').
+		('count(b/attribute::node()) = 3' -> '>5</b>').
+		('exists(b[@d])' -> '>5</b>').
+		('not(nilled(b))' -> '>5</b>').
+		('b = 5' -> '>5</b>').
+		('b = 5' -> '/>').
+		('string(b) = &quot;5&quot;' -> '/>').
+		('exists(b/text())' -> '/>').
+		('string(.) = &quot;5&quot;' -> '/>').
+		('string(b) = &quot;5&quot;' -> ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="A">5</b>') } do: [ :each |
+			self assertEmpty:
+				(self rulesOf: '<r><b x="1" a="1"' , each value , '</r>' in: (self schemaWithAlternative: '@a' assert: each key)).
+			{
+				each key.
+				('not(' , each key , ')') } do: [ :expression |
+					self
+						assert: (self rulesOf: start , each value , '</r>' in: (self schemaWithAlternative: slow assert: expression)) asArray
+						equals: #( 'resource-limit' 'resource-limit' ) ] ].
+	#( 'count(b) = 1' 'exists(b/@x)' 'name(b/@x) = &quot;x&quot;' 'exists(b[@a][@x])' 'count(b/node()) = 1' 'empty(b/*)' ) do: [
+			:each |
+			self
+				assert: (self rulesOf: start , '>5</b></r>' in: (self schemaWithAlternative: slow assert: each)) asArray
+				equals: #( 'resource-limit' ) ]
 ]
 
 { #category : 'tests - schemas' }

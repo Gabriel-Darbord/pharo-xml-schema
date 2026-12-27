@@ -1,7 +1,7 @@
 "
 I am a node of the tree that an assertion sees. The tree holds one element of a document and what is inside. It begins with the element that has the assertion, so nothing outside of it can be reached.
 
-I have an open rule when nobody knows my value, see XSUnknownValue.
+I have an open rule when nobody knows my value, see XSUnknownValue. When I am also unchecked, nobody knows my type. Then an expression can use my name and what the document holds, but not what depends on the type.
 "
 Class {
 	#name : 'XSDataNode',
@@ -11,7 +11,8 @@ Class {
 		'parent',
 		'order',
 		'type',
-		'openRule'
+		'openRule',
+		'isUnchecked'
 	],
 	#category : 'XML-Schema-Expressions',
 	#package : 'XML-Schema',
@@ -31,10 +32,39 @@ XSDataNode >> attributesDo: aBlock [
 	
 ]
 
+{ #category : 'building' }
+XSDataNode >> beUncheckedFor: aString [
+	"A check came to no end before my type was known. aString is the rule of the problem that says so. The rest of me is then unknown too, but for my name and what the document holds."
+
+	openRule := aString.
+	isUnchecked := true
+]
+
+{ #category : 'evaluating' }
+XSDataNode >> checkAttributesFor: aNodeTest [
+	"Only elements have attributes."
+
+	
+]
+
+{ #category : 'evaluating' }
+XSDataNode >> checkExistence [
+	"The document holds me, so I am there."
+
+	
+]
+
 { #category : 'evaluating' }
 XSDataNode >> checkKnown [
 
 	openRule ifNotNil: [ XSUnknownValue signalFor: self rule: openRule ]
+]
+
+{ #category : 'evaluating' }
+XSDataNode >> checkPart: aString [
+	"The expression asks for a part of me that only a check can tell, such as my type."
+
+	isUnchecked ifTrue: [ XSUnknownValue signalFor: self part: aString rule: openRule ]
 ]
 
 { #category : 'axes' }
@@ -62,6 +92,13 @@ XSDataNode >> followingDo: aBlock [
 XSDataNode >> followingSiblingsDo: aBlock [
 
 	parent ifNotNil: [ parent childrenAfter: self do: aBlock ]
+]
+
+{ #category : 'initialization' }
+XSDataNode >> initialize [
+
+	super initialize.
+	isUnchecked := false
 ]
 
 { #category : 'testing' }
@@ -190,6 +227,7 @@ XSDataNode >> string [
 XSDataNode >> type [
 	"The type that validation gave me, or nil when nothing was validated."
 
+	self checkPart: 'type'.
 	^ type
 ]
 

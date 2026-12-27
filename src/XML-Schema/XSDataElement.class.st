@@ -49,6 +49,13 @@ XSDataElement >> beNilled [
 	isNilled := true
 ]
 
+{ #category : 'evaluating' }
+XSDataElement >> checkAttributesFor: aNodeTest [
+	"My type can have default attributes that the document does not show. Without the type nobody knows them."
+
+	(isUnchecked and: [ aNodeTest isAttributeTestBeyond: attributes ]) ifTrue: [ self checkPart: 'attributes' ]
+]
+
 { #category : 'accessing' }
 XSDataElement >> children [
 
@@ -112,6 +119,7 @@ XSDataElement >> initialize [
 { #category : 'testing' }
 XSDataElement >> isNilled [
 
+	self checkPart: 'type'.
 	^ isNilled
 ]
 

@@ -1,5 +1,5 @@
 "
-An expression asks for the value of an element or attribute, but a check of this value came to no end: it reached a limit, or it needs something that this library does not support. So nobody knows the result of the expression either, and it counts neither as true nor as false.
+An expression asks for the value, the type or the attributes of a node, but a check of them came to no end: it reached a limit, or it needs something that this library does not support. So nobody knows the result of the expression either, and it counts neither as true nor as false.
 
 My open rule is the one of that check.
 
@@ -22,14 +22,21 @@ Class {
 }
 
 { #category : 'signaling' }
-XSUnknownValue class >> signalFor: aNode rule: aString [
+XSUnknownValue class >> signalFor: aNode part: aPart rule: aString [
+	"aPart is what the expression asks for: the value, the type or the attributes."
 
 	^ self new
 		  openRule: aString;
 		  signal: (String streamContents: [ :stream |
-						   stream << 'Nobody knows the value of '.
+						   stream << 'Nobody knows the ' << aPart << ' of '.
 						   aNode name ifNil: [ stream << 'a text' ] ifNotNil: [ :found | stream << aNode kind << ' ' << found printString ].
 						   stream << ', because a check of it came to no end' ])
+]
+
+{ #category : 'signaling' }
+XSUnknownValue class >> signalFor: aNode rule: aString [
+
+	^ self signalFor: aNode part: 'value' rule: aString
 ]
 
 { #category : 'accessing' }

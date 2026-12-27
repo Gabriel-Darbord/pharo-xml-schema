@@ -47,6 +47,7 @@ report problems do: [ :each | each traceCr ].
 
 - The expression sees typed values. Here it compares two dates and not two strings.
 - It sees the element, its attributes and all that is in it. It does not see what is around the element. Default values count.
+- The type of an element or attribute is the one that it was checked with. When this is a union, only the value has the type of a member: `data(@a) instance of xs:int` can be true, and `@a instance of attribute(a, xs:int)` is false.
 - A derived type also has the assertions of its base type.
 - An expression that ends with an error, such as a division by zero, is not satisfied. The reason tells the error.
 
@@ -188,6 +189,8 @@ Behind a limit nobody knows the answer. The report then has a problem with the r
 A value whose own check has no answer is unknown for the expressions around it too. So when the assertion of a type `t` reaches a limit, another assertion that compares a value of this type also gives `resource-limit`, and not `cvc-assertion`. An assertion that does not use the value, such as `count(b) = 1`, still has its answer.
 
 The same can happen to a value in a schema, such as a default value or an `xs:enumeration`. Then the schema is refused with `resource-limit` or `unsupported`, and the problem does not say that the value is wrong.
+
+A limit can also stop the choice of a type alternative. Then nobody knows the type of the element. An assertion around it that asks for the type, for the value, or for an attribute that the type could add gives `resource-limit`. The name of the element and the attributes in the document are still known.
 
 ## Valid, invalid or unknown
 

@@ -224,7 +224,8 @@ XSExpressionTest >> testNeedsContent [
 	   './@a = 1' 'self::a/@b = 1' '@a/../@b' 'self::a[@b]/@c' 'name(self::a)' 'name(.)' 'resolve-QName(@a, .)' ) do: [ :each |
 		self deny: (XSExpression on: each in: self context variables: #( 'value' )) needsContent description: each ].
 	#( 'item' '. = 1' 'string()' 'count(*) > 1' '@a = item/@b' './/a' 'self::a = 1' 'self::node() = 1' '@a/.. = 1' 'contains(self::a, "x")'
-	   '(self::a)[1] = 1' 'self::a[. = 1]/@b' './self::a = 1' 'self::a/b' 'resolve-QName(., .)' 'self::a/string()' ) do: [ :each |
+	   '(self::a)[1] = 1' 'self::a[. = 1]/@b' './self::a = 1' 'self::a/b' 'resolve-QName(., .)' 'self::a/string()' 'root(@a) = 1'
+	   'string(root(@a))' 'root(@a)/b' 'root()' 'root(self::a) = 1' ) do: [ :each |
 		self assert: (XSExpression on: each in: self context variables: #( 'value' )) needsContent description: each ]
 ]
 

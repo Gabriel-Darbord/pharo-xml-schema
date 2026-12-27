@@ -42,10 +42,13 @@ XSStepNode class >> axis: aString test: aNodeTest [
 XSStepNode >> evaluateIn: aFocus [
 	"A reverse axis gives the nearest node first, which the numbers in a predicate count from."
 
-	^ Array streamContents: [ :stream |
-			  self nodeIn: aFocus perform: (self class axes at: axis) with: [ :each |
-					  aFocus charge: 1.
-					  (test accepts: each) ifTrue: [ stream nextPut: each ] ] ]
+	| found |
+	found := Array streamContents: [ :stream |
+			         self nodeIn: aFocus perform: (self class axes at: axis) with: [ :each |
+					         aFocus charge: 1.
+					         (test accepts: each) ifTrue: [ stream nextPut: each ] ] ].
+	axis = 'attribute' ifTrue: [ aFocus item checkAttributesFor: test ].
+	^ found
 ]
 
 { #category : 'testing' }

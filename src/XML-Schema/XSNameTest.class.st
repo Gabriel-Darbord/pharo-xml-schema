@@ -46,6 +46,13 @@ XSNameTest class >> namespace: aString localName: anotherString [
 	^ self new setNamespace: aString localName: anotherString
 ]
 
+{ #category : 'testing' }
+XSNameTest >> isOneName [
+	"Answer whether only one name matches me."
+
+	^ namespace isNotNil and: [ localName isNotNil ]
+]
+
 { #category : 'accessing' }
 XSNameTest >> localName [
 
