@@ -50,7 +50,6 @@ These faults were put into the code, one at a time, to see that a test fails:
 | a month always counts as 30 days in the order of durations | `XSBuiltInTypesTest`, `XSFacetTest` |
 | a `keyref` also sees keys from other parts of the document | `XSIdentityTest`, and two tests of the suite |
 | a restriction of a content model is not checked | `XSRestrictionTest`, and many tests of the suite |
-
 | the assertions of the base type are ignored | `XSAssertionTest`, tests of the suite for 1.1, and the [comparison](comparison.md#version-11-with-xmlschema) |
 | the last alternative with a true condition wins, not the first one | `XSTypeAlternativeTest`, a test of the suite for 1.1, and the comparison |
 | open content with the mode `suffix` is allowed between required elements | `XSOpenContentTest`, tests of the suite for 1.1, and the comparison |
