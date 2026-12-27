@@ -14,6 +14,6 @@ An `XSInvalidSchema` has the same page, for the errors of a schema.
 
 ## A schema
 
-The page **Elements** shows the elements of a schema as a tree: attributes, groups and elements in them, how often each one can occur, its type and its default or fixed value. A type that contains itself is no problem, since the tree opens step by step. The page **Types** shows the named types with their base types and facets.
+The page **Elements** shows the elements of a schema as a tree: attributes, groups and elements in them, how often each one can occur, its type and its default or fixed value. A type that contains itself is no problem, since the tree opens step by step. The page **Types** shows the named types with their base types and facets. In version 1.1 the pages also show type alternatives, assertions and open content.
 
 ![The element order of a schema, with its attributes and its content](schema.png)

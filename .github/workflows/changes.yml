@@ -24,8 +24,9 @@ jobs:
         with:
           fetch-depth: 0
 
-      # UNTESTED holds the paths that no test reads. TESTED holds the pages in
-      # docs/ that the tests write and compare. Any other path runs the tests,
+      # UNTESTED holds the paths that no test reads. TESTED holds the exceptions:
+      # the pages in docs/ that the tests write and compare, and the files of
+      # comparison/ that CI runs. Any other path runs the tests,
       # and so does a run with no base to compare with (a new branch).
       # --no-renames lists both sides of a move.
       - name: Tell whether the tests read what changed
@@ -33,7 +34,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           UNTESTED: '^(.*\.md|docs/.*|comparison/.*|LICENSE)$'
-          TESTED: '^docs/conformance-(results\.md|apart\.txt)$'
+          TESTED: '^(docs/conformance-(1\.1-)?(results\.md|apart\.txt)|comparison/(manifest\.py|requirements\.txt|version11\.py|version-1\.1/.*))$'
         run: |
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo 'pharo=true' >> "$GITHUB_OUTPUT"

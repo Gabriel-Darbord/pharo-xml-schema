@@ -1,7 +1,8 @@
 name: Tests
 
-# Runs the unit tests and the whole test suite of the W3C on one version of
-# Pharo. ci.yml and optional.yml call it.
+# Runs the unit tests, the whole test suite of the W3C for both versions of XML
+# Schema, and the comparison with xmlschema on one version of Pharo. ci.yml
+# and optional.yml call it.
 on:
   workflow_call:
     inputs:
@@ -31,6 +32,18 @@ jobs:
           repository: w3c/xsdtests
           ref: 7bc3365c652a322f3d762021b3879eb92dae7e30
           path: xsdtests
+      # manifest.py reads the lists of tests without any code of this library.
+      - name: Check the lists of tests of the suite
+        run: |
+          for version in 1.0 1.1; do
+            sum=$(python3 -I comparison/manifest.py xsdtests $version | sha256sum | cut -d ' ' -f 1)
+            grep "$sum" src/XML-Schema-Suite/XSSuiteVersion.class.st
+          done
+      - name: Make the documents to compare with xmlschema
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --require-hashes -r comparison/requirements.txt
+          "$RUNNER_TEMP/python/bin/python" comparison/version11.py make "$RUNNER_TEMP/version11"
       - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
         with:
           smalltalk-image: ${{ inputs.smalltalk }}
@@ -41,6 +54,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           XSDTESTS: ${{ github.workspace }}/xsdtests
           XSDTESTS_REPORT: ${{ github.workspace }}/docs
+          XSCOMPARISON: ${{ runner.temp }}/version11
         timeout-minutes: 20
+      - name: Compare the answers with those of xmlschema
+        run: '"$RUNNER_TEMP/python/bin/python" comparison/version11.py compare "$RUNNER_TEMP/version11"'
       - name: Check that the pages with the results are up to date
         run: git diff --exit-code docs

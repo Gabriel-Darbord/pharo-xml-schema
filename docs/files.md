@@ -1,6 +1,6 @@
 # Find the files of a schema
 
-A schema can name other files with `import`, `include` and `redefine`. A *locator* finds them. The program gives the locator, so it decides what can be read. **Nothing comes from the network, except with an `XSNetworkLocator`.**
+A schema can name other files with `import`, `include` and `redefine`, and in version 1.1 with `override`. A *locator* finds them. The program gives the locator, so it decides what can be read. **Nothing comes from the network, except with an `XSNetworkLocator`.**
 
 `XSSchema fromFile:` looks for them in the file system. For any other way, use an `XSSchemaLoader`:
 
@@ -10,6 +10,8 @@ schema := XSSchemaLoader new
 	loadFile: 'schemas/order.xsd' asFileReference;
 	schema
 ```
+
+`version: '1.1'` before the first `load` chooses [version 1.1](version-1.1.md).
 
 `loadFile:` also takes a file that is not on the disk, for example in `FileSystem memory`. The files that it names are then looked for in the same file system. Take one loader for each file system.
 
