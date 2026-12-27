@@ -59,7 +59,7 @@ XSSuiteRun >> answerForDocument: aCase [
 	report := schema validateFile: (suite directory resolveString: aCase documents first).
 	report isValid ifTrue: [ ^ 'valid' ].
 	reasons at: aCase put: report problems.
-	^ 'invalid'
+	^ self answerWithout: report problems
 ]
 
 { #category : 'running' }
@@ -71,7 +71,17 @@ XSSuiteRun >> answerForSchema: aCase [
 		  on: XSInvalidSchema
 		  do: [ :error |
 				  reasons at: aCase put: error problems.
-				  'invalid' ]
+				  self answerWithout: error problems ]
+]
+
+{ #category : 'running' }
+XSSuiteRun >> answerWithout: aCollection [
+	"Answer why something was not accepted. A problem that leaves the question open is no reason to call it invalid."
+
+	(aCollection allSatisfy: [ :each | each isOpen ]) ifFalse: [ ^ 'invalid' ].
+	^ (aCollection anySatisfy: [ :each | each isUnsupported ])
+		  ifTrue: [ 'unsupported' ]
+		  ifFalse: [ 'limit' ]
 ]
 
 { #category : 'accessing' }
@@ -99,6 +109,14 @@ XSSuiteRun >> differences [
 	"The tests with another answer than the expected one."
 
 	^ cases select: [ :each | (answers includesKey: each) and: [ (answers at: each) ~= each expected ] ]
+]
+
+{ #category : 'running' }
+XSSuiteRun >> does: aLoader override: aString [
+
+	| address |
+	address := (XSUri from: aString) normalized asString.
+	^ aLoader documents anySatisfy: [ :each | each overrides isNotEmpty and: [ each isAt: address ] ]
 ]
 
 { #category : 'accessing' }
@@ -151,13 +169,16 @@ XSSuiteRun >> linkLocator [
 
 { #category : 'private' }
 XSSuiteRun >> loaderFor: aCollection [
-	"Answer a loader that has read these schema documents."
+	"Answer a loader that has read these schema documents. A document that an earlier one overrides is not read again: that would bring back what it replaced."
 
 	| loader |
 	loader := (XSSchemaLoader version: suite version name)
 		          locator: self locator;
 		          yourself.
-	aCollection do: [ :each | loader loadAt: (self addressOf: each) ].
+	aCollection do: [ :each |
+			| address |
+			address := self addressOf: each.
+			(self does: loader override: address) ifFalse: [ loader loadAt: address ] ].
 	^ loader
 ]
 
@@ -215,7 +236,7 @@ XSSuiteRun >> schemaForDocument: aCase [
 			       {
 				       aCase schemaDocuments.
 				       handler hints.
-				       handler problems size.
+				       handler lateHints.
 				       file parent } ].
 	(schemas includesKey: key) ifFalse: [
 			schemas removeAll.

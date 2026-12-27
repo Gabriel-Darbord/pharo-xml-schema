@@ -5,13 +5,13 @@ The tests write this page, see [conformance](conformance.md). Do not change it b
 | Contributor | Schema tests | As expected | Document tests | As expected | Share |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | IBM | 32 | 27 | 17 | 12 | 79.59 % |
-| Microsoft | 9676 | 9671 | 4718 | 4691 | 99.77 % |
+| Microsoft | 9676 | 9671 | 4718 | 4675 | 99.66 % |
 | NIST | 3953 | 3953 | 19217 | 19217 | 100.00 % |
 | S. Tsao, The Boeing Company + J. Zingoni, University of Bologna | 6 | 6 | 12 | 12 | 100.00 % |
 | SUN | 681 | 681 | 929 | 928 | 99.93 % |
 | Saxonica | 43 | 33 | 87 | 55 | 67.69 % |
 | auto-generated | 1 | 1 | 91 | 91 | 100.00 % |
-| **All** | 14392 | 14372 | 25071 | 25006 | 99.78 % |
+| **All** | 14392 | 14372 | 25071 | 24990 | 99.74 % |
 
 ## anyURI (Datatypes, section 3.2.17)
 
@@ -134,6 +134,42 @@ The schema uses elements or attributes that only version 1.1 has, such as xs:ass
 - `wildcard/s3_10_1ii09/s3_10_1ii09s/schema`: expected valid, here invalid
 - `wildcard/s3_10_1ii09/s3_10_1ii09i/instance`: expected invalid, here invalid schema
 
+## schema documents (section 5.1) of a document
+
+> It is an error if any such schema document would not be fully valid with respect to a schema corresponding to the Schema for Schemas (normative) (§A)
+
+The document names a schema that cannot be used: one breaks the schema for schemas, two are not well-formed, and two declare a prefix with an empty address, which namespaces in XML 1.0 forbid. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.
+
+- `MS-Additional2006-07-15/addB063/addB063.i/instance`: expected invalid, here invalid schema
+- `MS-Additional2006-07-15/addB120/addB120.i/instance`: expected invalid, here invalid schema
+- `MS-Additional2006-07-15/addB124/addB124.i/instance`: expected invalid, here invalid schema
+- `MS-Additional2006-07-15/addB138/addB138.i/instance`: expected invalid, here invalid schema
+- `MS-Additional2006-07-15/addB139/addB139.i/instance`: expected invalid, here invalid schema
+
+## schema locations in documents (section 4.3.2)
+
+> However, it is an error if such an attribute occurs after the first appearance of an element or attribute information item within an element information item initially ·validated· whose [namespace name] it addresses.
+
+The document names a schema for a namespace after the first element or attribute of that namespace. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.
+
+- `MS-Additional2006-07-15/addB156/addB156.i/instance`: expected invalid, here invalid schema
+- `MS-Additional2006-07-15/addB158/addB158.i/instance`: expected invalid, here invalid schema
+- `MS-Additional2006-07-15/addB159/addB159.i/instance`: expected invalid, here invalid schema
+- `MS-Additional2006-07-15/addB161/addB161.i/instance`: expected invalid, here invalid schema
+- `MS-Additional2006-07-15/addB162/addB162.i/instance`: expected invalid, here invalid schema
+- `MS-Additional2006-07-15/addB164/addB164.i/instance`: expected invalid, here invalid schema
+- `MS-Additional2006-07-15/addB166/addB166.i/instance`: expected invalid, here invalid schema
+
+## src-redefine.7.2
+
+> If it has no such self-reference, then all of the following must be true:
+
+The schema documents redefine and include each other in a circle, and W3C gives no fixed answer for the schemas. Here the redefinition finds no group to redefine, or the new group is no restriction of the old one. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.
+
+- `MS-Schema2006-07-15/schU3/schU3.i/instance`: expected invalid, here invalid schema
+- `MS-Schema2006-07-15/schU4/schU4.i/instance`: expected invalid, here invalid schema
+- `MS-Schema2006-07-15/schU5/schU5.i/instance`: expected invalid, here invalid schema
+
 ## src-resolve.1
 
 > For a QName to resolve to a schema component of a specified kind all of the following must be true: That component is a member of the value of the appropriate property of the schema which corresponds to the schema document within which the QName appears
@@ -155,6 +191,14 @@ The schema refers to a component that no document defines. Section 5.3 allows a 
 - `VC/vc014/vc014.xsd/schema`: expected valid, here invalid
 - `VC/vc014/vc014.v1.xml/instance`: expected valid, here invalid schema
 - `VC/vc014/vc014.n1.xml/instance`: expected invalid, here invalid schema
+
+## src-resolve.4
+
+> The appropriate case among the following must be true:
+
+A name in the schema refers to a namespace that the schema document does not import. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.
+
+- `MS-Additional2006-07-15/addB191/addB191.v/instance`: expected invalid, here invalid schema
 
 ## versions of XML (section 1.3)
 

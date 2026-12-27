@@ -1,0 +1,22 @@
+# marked as disputed-test (1 tests)
+
+MS-Schema2006-07-15: schU1(schema)
+
+# no fixed answer: indeterminate (14 tests)
+
+MS-Additional2006-07-15: addC002(schema) addB064(schema) addB071(schema) addD003(schema)
+MS-Element2006-07-15: elemZ031(schema)
+MS-Schema2006-07-15: schA2.i schA5.i schA7.i schG14(schema) schU3(schema) schU4(schema) schU5(schema) schZ012_a(schema) schZ015(schema)
+
+# not for version 1.1 with Unicode 6.0.0 and the restricted XPath of type alternatives (100 tests)
+
+CTA: cta0003(schema) cta0003.v01 cta0003.n01 cta0004(schema) cta0004.v01 cta0004.n01 cta0005(schema) cta0005.v01 cta0005.n01 cta0006(schema) cta0006.v01 cta0006.n01 cta0006.n02 cta0007(schema) cta0007.n01 cta0016(schema) cta0016.v01 cta0016.v02 cta0016.n01 cta0016.n02 cta0017(schema) cta0017.v01 cta0018(schema) cta0018.v01 cta0019(schema) cta0019.v01 cta0020(schema) cta0020.v01 cta0021(schema) cta0021.v01 cta0021.n01 cta0022(schema) cta0022.v01 cta0023(schema) cta0023.v01 cta0024(schema) cta0024.v01 cta0025(schema) cta0025.v01 cta0026(schema) cta0026.v01 cta0027(schema) cta0027.v01 cta0028(schema) cta0028.v01 cta9002err(schema) cta9003err(schema)
+MS-Attribute2006-07-15: attP029.v attP031.i
+MS-IdentityConstraint2006-07-15: idH031(schema) idH031.v idK011(schema) idK011.v idL076(schema) idL076.v idL077(schema) idL077.v
+MS-Particles2006-07-15: particlesZ026(schema) particlesZ026.v
+MS-Regex2006-07-15: reS17.v
+MS-SimpleType2006-07-15: stE053.i stZ007.v stZ047.v stZ055.v stZ073b(schema) stZ073b.i
+Missing: missing001.xsd(schema) missing001.v1.xml missing001.n1.xml missing001.xsd(schema) missing001.v1.xml missing001.n1.xml missing003.xsd(schema) missing003.v1.xml missing003.n1.xml missing004.xsd(schema) missing005.xsd(schema) missing006.xsd(schema) missing006.v1.xml missing006.n1.xml
+VC: vc902.xsd(schema)
+substitution-groups: e1.xml e1token.xml e1short.xml e1.xml e1bis.xml e1token.xml e1short.xml ee1s.xml ee1t.xml ee1i.xml e1se1s.xml e1se1t.xml e1se1i.xml e1ite1s.xml e1ite1t.xml e1ite1i.xml e1ie1s.xml e1ie1t.xml e1ie1i.xml
+
