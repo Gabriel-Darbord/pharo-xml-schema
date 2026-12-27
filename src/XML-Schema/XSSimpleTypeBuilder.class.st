@@ -24,9 +24,10 @@ XSSimpleTypeBuilder >> boundFrom: aNode for: aType [
 				   value isNotNil and: [ known isNotNil and: [ known value value = value value ] ] ])
 				  ifTrue: [ value ]
 				  ifFalse: [
-						  builder
-							  problem: aNode localName , '-valid-restriction'
-							  reason: ('The value is none of the base type. {1}' format: { reason })
+						  self
+							  refuseValueFor: rule
+							  reason: reason
+							  as: aNode localName , '-valid-restriction'
 							  node: aNode.
 						  nil ] ]
 ]
@@ -36,9 +37,10 @@ XSSimpleTypeBuilder >> enumerationValueFrom: aNode for: aType [
 
 	| value |
 	value := aType typedValueFrom: (aNode literalAt: 'value') in: aNode context ifInvalid: [ :rule :reason |
-			         builder
-				         problem: 'enumeration-valid-restriction'
-				         reason: ('The value is none of the base type. {1}' format: { reason })
+			         self
+				         refuseValueFor: rule
+				         reason: reason
+				         as: 'enumeration-valid-restriction'
 				         node: aNode.
 			         ^ nil ].
 	value atomsDo: [ :each |
@@ -100,6 +102,18 @@ XSSimpleTypeBuilder >> listFrom: aNode [
 				node: aNode ].
 	builder checkUseOf: item at: aNode.
 	^ XSListType of: item under: builder builtInTypes anySimpleType
+]
+
+{ #category : 'facets' }
+XSSimpleTypeBuilder >> refuseValueFor: aRule reason: aString as: anotherRule node: aNode [
+
+	builder
+		refuseValueFor: aRule
+		reason: ((XSProblem isOpenRule: aRule)
+				 ifTrue: [ aString ]
+				 ifFalse: [ 'The value is none of the base type. ' , aString ])
+		as: anotherRule
+		node: aNode
 ]
 
 { #category : 'facets' }

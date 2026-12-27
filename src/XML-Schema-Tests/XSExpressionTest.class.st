@@ -26,6 +26,16 @@ XSExpressionTest >> context [
 ]
 
 { #category : 'running' }
+XSExpressionTest >> does: anExpression match: aString to: aPattern [
+
+	^ anExpression isTrueAt: nil variables: (Dictionary newFromPairs: {
+				   'string'.
+				   { (XSSimpleValue untyped: aString) }.
+				   'pattern'.
+				   { (XSSimpleValue untyped: aPattern) } })
+]
+
+{ #category : 'running' }
 XSExpressionTest >> elementNamed: aString order: anInteger [
 
 	^ XSDataElement new
@@ -120,6 +130,28 @@ XSExpressionTest >> testFailuresAreToldApart [
 	self assert: rules equals: { 'true'. nil. nil. 'resource-limit' }
 ]
 
+{ #category : 'tests - problems' }
+XSExpressionTest >> testFlagsOfMatches [
+	"The flags are looked at in each call, also when the pattern is known already."
+
+	| expression rules |
+	expression := XSExpression on: 'matches("ABC", "abc", $flags)' in: self context variables: #( 'flags' ).
+	rules := #( 'i' '' 'i' 'zz' '' ) collect: [ :each |
+			         | result |
+			         result := 'true'.
+			         expression
+				         testAt: nil
+				         variables: (Dictionary with: 'flags' -> { (XSSimpleValue untyped: each) })
+				         ifFailed: [ :rule :reason |
+						         result := rule ifNil: [
+								                   (reason includesSubstring: 'FORX0001')
+									                   ifTrue: [ 'wrong' ]
+									                   ifFalse: [ 'false' ] ] ].
+			         result ].
+	self assert: rules equals: #( 'unsupported' 'false' 'unsupported' 'wrong' 'false' ).
+	self should: [ XSExpression on: 'matches(@a, @b, "i")' in: self context ] raise: XSUnsupportedExpression
+]
+
 { #category : 'tests - values' }
 XSExpressionTest >> testFunctions [
 
@@ -166,14 +198,34 @@ XSExpressionTest >> testLogic [
 	self assert: (self is: 'boolean(''a'') and not(boolean(''''))')
 ]
 
+{ #category : 'tests - problems' }
+XSExpressionTest >> testMatchesInSeveralProcesses [
+	"The call keeps its last pattern. A process that interrupts another one must not give it the wrong pattern."
+
+	| expression failures stop fast |
+	expression := XSExpression on: 'matches($string, $pattern)' in: self context variables: #( 'string' 'pattern' ).
+	failures := 0.
+	stop := false.
+	fast := [
+		        [ stop ] whileFalse: [
+				        (self does: expression match: 'yyy' to: '^y+$') ifFalse: [ failures := failures + 1 ].
+				        (Delay forMilliseconds: 1) wait ] ] forkAt: Processor activePriority + 1.
+	[ 20000 timesRepeat: [ (self does: expression match: 'xxx' to: '^x+$') ifFalse: [ failures := failures + 1 ] ] ] ensure: [
+		stop := true ].
+	fast terminate.
+	self assert: failures equals: 0
+]
+
 { #category : 'tests - trees' }
 XSExpressionTest >> testNeedsContent [
-	"Only an expression that looks inside of the element needs its tree."
+	"Only an expression that looks inside of the element needs its tree. Self and parent lead to the element, and its value is its content."
 
-	#( '@a = 1' '@a < @b' '$value > 3' 'exists(@a) or empty(@b)' 'every $x in $value satisfies $x > 0' ) do: [ :each |
-		self deny: (XSExpression on: each in: self context variables: #( 'value' )) needsContent ].
-	#( 'item' '. = 1' 'string()' 'count(*) > 1' '@a = item/@b' './/a' ) do: [ :each |
-		self assert: (XSExpression on: each in: self context variables: #( 'value' )) needsContent ]
+	#( '@a = 1' '@a < @b' '$value > 3' 'exists(@a) or empty(@b)' 'every $x in $value satisfies $x > 0'
+	   './@a = 1' 'self::a/@b = 1' '@a/../@b' 'self::a[@b]/@c' 'name(self::a)' 'name(.)' 'resolve-QName(@a, .)' ) do: [ :each |
+		self deny: (XSExpression on: each in: self context variables: #( 'value' )) needsContent description: each ].
+	#( 'item' '. = 1' 'string()' 'count(*) > 1' '@a = item/@b' './/a' 'self::a = 1' 'self::node() = 1' '@a/.. = 1' 'contains(self::a, "x")'
+	   '(self::a)[1] = 1' 'self::a[. = 1]/@b' './self::a = 1' 'self::a/b' 'resolve-QName(., .)' 'self::a/string()' ) do: [ :each |
+		self assert: (XSExpression on: each in: self context variables: #( 'value' )) needsContent description: each ]
 ]
 
 { #category : 'tests - trees' }

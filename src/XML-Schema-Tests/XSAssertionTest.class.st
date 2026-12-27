@@ -9,6 +9,32 @@ Class {
 	#tag : 'Version'
 }
 
+{ #category : 'running' }
+XSAssertionTest >> heavyType [
+	"Answer a simple type t whose assertion needs too much work for the number 5."
+
+	^ '<xs:simpleType name="t"><xs:restriction base="xs:int"><xs:assertion test="if ($value = 5) then count(1 to 5000000) gt 0 else true()"/></xs:restriction></xs:simpleType>'
+]
+
+{ #category : 'running' }
+XSAssertionTest >> listSchema [
+
+	^ self schema:
+		  '<xs:element name="r"><xs:complexType><xs:sequence><xs:element name="a" type="xs:string" maxOccurs="99"/></xs:sequence><xs:attribute name="p"/><xs:attribute name="q"/><xs:assert test="count(a) lt 100"/><xs:assert test="count(@p | @q) = 2"/></xs:complexType></xs:element>'
+]
+
+{ #category : 'running' }
+XSAssertionTest >> schemaWithOpenValues: anExpression type: aString [
+	"Answer a schema whose element a has an element b and an attribute c of this type, and an assertion."
+
+	^ self schema: self heavyType , '<xs:simpleType name="u"><xs:union memberTypes="t xs:string"/></xs:simpleType>'
+		  ,
+			  ('<xs:element name="a"><xs:complexType><xs:sequence><xs:element name="b" type="{1}"/></xs:sequence><xs:attribute name="c" type="{1}"/><xs:assert test="{2}"/></xs:complexType></xs:element>'
+				   format: {
+						   aString.
+						   (anExpression copyReplaceAll: '"' with: '&quot;') })
+]
+
 { #category : 'tests - complex types' }
 XSAssertionTest >> testAttributes [
 
@@ -88,6 +114,24 @@ XSAssertionTest >> testListsAndUnions [
 	self assert: (self rulesOf: '<r u="2025-05-01"/>' in: schema) equals: #( 'cvc-assertions-valid' )
 ]
 
+{ #category : 'tests - memory' }
+XSAssertionTest >> testMalformedDocumentLeavesNothing [
+	"A document that stops in the middle takes no room from the next one."
+
+	| validator small |
+	validator := XSValidator on: self listSchema.
+	validator retention limit: 60.
+	small := '<r p="1" q="2"><a>x</a></r>'.
+	self assert: (validator validate: small) isValid.
+	self
+		assert:
+			((validator validate: '<r p="1" q="2"><a>' , (String new: 100 withAll: $x) , '</a><a>') problems collect: [ :each | each rule ])
+				asArray
+		equals: #( 'well-formed' ).
+	self assert: (validator validate: small) isValid.
+	self assert: validator retention size isZero
+]
+
 { #category : 'tests - complex types' }
 XSAssertionTest >> testMixedContentAndDefaults [
 
@@ -132,6 +176,24 @@ XSAssertionTest >> testNoCurrentItem [
 ]
 
 { #category : 'tests - memory' }
+XSAssertionTest >> testNoRoomForTheAttributes [
+	"The assertion about attributes has its answer, wherever the room ends."
+
+	| validator source reports |
+	source := '<r p="1" q="2"><a>x</a></r>'.
+	validator := XSValidator on: self listSchema.
+	0 to: 8 do: [ :limit |
+			validator retention limit: limit.
+			reports := {
+				           (validator validate: source).
+				           (validator validateTree: (XMLDOMParser parse: source)) }.
+			reports do: [ :each |
+					self assert: (each problems collect: [ :problem | problem rule ]) asArray equals: (limit < 8
+							 ifTrue: [ #( 'resource-limit' ) ]
+							 ifFalse: [ #(  ) ]) ] ]
+]
+
+{ #category : 'tests - memory' }
 XSAssertionTest >> testNothingIsKeptWithoutNeed [
 	"An assertion about attributes or the value needs no tree."
 
@@ -161,6 +223,86 @@ XSAssertionTest >> testOnlyOneRecordIsKept [
 	self assert: validator retention size isZero
 ]
 
+{ #category : 'tests - problems' }
+XSAssertionTest >> testOpenDefaultOfAnotherType [
+	"The default value is right for the declared type, and xsi:type asks for one that cannot check it."
+
+	| schema |
+	schema := self schema:
+		          self heavyType , '<xs:element name="e" type="xs:int" default="5"/><xs:element name="f" type="xs:int" fixed="5"/>'.
+	#( '<e' '<f' ) do: [ :each |
+			self
+				assert: (self rulesOf: each , ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="t"/>' in: schema)
+				equals: #( 'resource-limit' ) ].
+	self
+		assert: (self rulesOf: '<f xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="t">5</f>' in: schema)
+		equals: #( 'resource-limit' )
+]
+
+{ #category : 'tests - problems' }
+XSAssertionTest >> testOpenValueInTheSchema [
+	"A value in the schema that nobody can check does not make the schema wrong."
+
+	#( '<xs:element name="e" type="t" default="5"/>' '<xs:element name="e" type="t" fixed="5"/>'
+	   '<xs:attribute name="e" type="t" fixed="5"/>' '<xs:simpleType name="s"><xs:restriction base="t"><xs:enumeration value="5"/></xs:restriction></xs:simpleType>'
+	   '<xs:simpleType name="s"><xs:restriction base="t"><xs:minInclusive value="5"/></xs:restriction></xs:simpleType>' ) do: [ :each |
+			self assert: (self schemaRulesOf: self heavyType , each) equals: #( 'resource-limit' ).
+			self assertEmpty: (self schemaRulesOf: self heavyType , (each copyReplaceAll: '"5"' with: '"4"')).
+			self assert: (self schemaRulesOf: self heavyType , (each copyReplaceAll: '"5"' with: '"x"')) size equals: 1.
+			self deny: (self schemaRulesOf: self heavyType , (each copyReplaceAll: '"5"' with: '"x"')) first equals: 'resource-limit' ].
+	self
+		assert: (self schemaRulesOf:
+				 '<xs:simpleType name="t"><xs:restriction base="xs:string"><xs:assertion test="matches(&quot;1&quot;, concat($value, &quot;()\1&quot;))"/></xs:restriction></xs:simpleType><xs:element name="e" type="t" default="a"/>')
+		equals: #( 'unsupported' )
+]
+
+{ #category : 'tests - problems' }
+XSAssertionTest >> testOpenValueIsNoMissingKey [
+	"An open value can be the ID or the key that another element asks for."
+
+	| schema |
+	schema := self schema:
+		          '<xs:simpleType name="i"><xs:restriction base="xs:ID"><xs:assertion test="count(1 to 5000000) gt 0"/></xs:restriction></xs:simpleType>
+<xs:element name="r"><xs:complexType><xs:sequence><xs:element name="a" maxOccurs="9"><xs:complexType><xs:attribute name="id" type="i"/><xs:attribute name="ref" type="xs:IDREF"/><xs:attribute name="key" type="xs:string"/></xs:complexType></xs:element></xs:sequence></xs:complexType>
+<xs:key name="k"><xs:selector xpath="a"/><xs:field xpath="@id"/></xs:key><xs:keyref name="q" refer="k"><xs:selector xpath="a"/><xs:field xpath="@key"/></xs:keyref></xs:element>'.
+	self assert: (self rulesOf: '<r><a id="x" ref="x" key="x"/></r>' in: schema) equals: #( 'resource-limit' )
+]
+
+{ #category : 'tests - problems' }
+XSAssertionTest >> testOpenValueIsNotAskedFor [
+	"An assertion that does not use the open value has its answer."
+
+	#( 'string(b) = "5"' 'string(@c) = "5"' 'count(b) = 1' 'b/text() = "5"' ) do: [ :each |
+			self
+				assert: (self rulesOf: '<a c=" 5 "><b> 5 </b></a>' in: (self schemaWithOpenValues: each type: 't')) asArray
+				equals: #( 'resource-limit' 'resource-limit' ) ]
+]
+
+{ #category : 'tests - problems' }
+XSAssertionTest >> testOpenValueLeavesOuterAssertionOpen [
+	"Nobody knows whether the value of b or @c is right. So nobody knows the answer of an assertion that uses it."
+
+	#( 'b lt 10' 'b eq 5' 'data(b) instance of xs:int' '@c lt 10' 'sum((b, @c)) = 10' 'not(b = 6)' ) do: [ :each |
+			| report |
+			report := (self schemaWithOpenValues: each type: 't') validate: '<a c="5"><b>5</b></a>'.
+			self assert: report outcome equals: 'undecided'.
+			self
+				assert: (report problems collect: [ :problem | problem rule ]) asArray
+				equals: #( 'resource-limit' 'resource-limit' 'resource-limit' ) ].
+	self assertEmpty: (self rulesOf: '<a c="4"><b>4</b></a>' in: (self schemaWithOpenValues: 'b lt 10 and @c lt 10' type: 't'))
+]
+
+{ #category : 'tests - problems' }
+XSAssertionTest >> testOpenValueOfAUnion [
+	"Nobody knows which member reads the value, so the spaces stay open too."
+
+	#( 'string(b) = "5"' 'string(@c) = "5"' 'b/text() = "5"' 'b = 5' ) do: [ :each |
+			| report |
+			report := (self schemaWithOpenValues: each type: 'u') validate: '<a c="5"><b>5</b></a>'.
+			self assert: report outcome equals: 'undecided'.
+			self assert: report problems size equals: 3 ]
+]
+
 { #category : 'tests - simple types' }
 XSAssertionTest >> testSimpleType [
 
@@ -180,6 +322,16 @@ XSAssertionTest >> testSkippedContentHasNoTypes [
 			self assertEmpty: (self rulesOf: '<r><n>1</n></r>' in: (self schema:
 						  ('<xs:element name="n" type="xs:int"/><xs:element name="r"><xs:complexType><xs:sequence><xs:any processContents="{1}"/></xs:sequence><xs:assert test="data(n) instance of {2}"/></xs:complexType></xs:element>'
 							   format: each))) ]
+]
+
+{ #category : 'tests - complex types' }
+XSAssertionTest >> testStringOfAnAttribute [
+	"The type of an attribute removes spaces before an assertion sees the string."
+
+	| schema |
+	schema := self schema:
+		          '<xs:element name="r"><xs:complexType><xs:attribute name="a" type="xs:int"/><xs:attribute name="b" type="xs:string"/><xs:assert test="string(@a) = &quot;1&quot; and string(@b) = &quot; 1 &quot;"/></xs:complexType></xs:element>'.
+	self assertEmpty: (self rulesOf: '<r a=" 1 " b=" 1 "/>' in: schema)
 ]
 
 { #category : 'tests - complex types' }
@@ -231,6 +383,19 @@ XSAssertionTest >> testValue [
 	self assert: (self rulesOf: '<r>11</r>' in: schema) equals: #( 'cvc-assertion' ).
 	self assertEmpty: (self rulesOf: '<r max="12">11</r>' in: schema).
 	self assert: (self rulesOf: '<r>x</r>' in: schema) equals: #( 'cvc-datatype-valid.1.2.1' )
+]
+
+{ #category : 'tests - complex types' }
+XSAssertionTest >> testValueOfTheOwnElement [
+	"The value of the element is its content, whatever way leads to the element."
+
+	#( '.' 'self::a' 'self::node()' '(self::a)[1]' '@v/..' 'string(self::a)' 'string(@v/..)' ) do: [ :each |
+			| schema |
+			schema := self schema:
+				          ('<xs:element name="a"><xs:complexType mixed="true"><xs:sequence><xs:element name="b" type="xs:string"/></xs:sequence><xs:attribute name="v"/><xs:assert test="{1} = &quot;x&quot;"/></xs:complexType></xs:element>'
+					           format: { each }).
+			self assertEmpty: (self rulesOf: '<a v="1"><b>x</b></a>' in: schema).
+			self assert: (self rulesOf: '<a v="1"><b>y</b></a>' in: schema) equals: #( 'cvc-assertion' ) ]
 ]
 
 { #category : 'tests - complex types' }

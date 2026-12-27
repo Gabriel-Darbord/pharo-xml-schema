@@ -43,6 +43,7 @@ XSElementAssessment >> addAttribute: anXSName value: aString declaration: aDecla
 		          yourself.
 	result value: (aDeclaration type typedValueFrom: aString in: context ifInvalid: [ :rule :reason |
 				 self problem: rule reason: reason attribute: anXSName.
+				 self noteRule: rule for: result.
 				 nil ]).
 	attributes add: result.
 	result value ifNotNil: [ :found |
@@ -218,6 +219,7 @@ XSElementAssessment >> checkContent [
 { #category : 'content' }
 XSElementAssessment >> checkFixed: aConstraint [
 
+	| fixed |
 	hasChildren ifTrue: [
 			^ self
 				  problem: 'cvc-elt.5.2.2.1'
@@ -227,7 +229,10 @@ XSElementAssessment >> checkFixed: aConstraint [
 			^ text = aConstraint lexical ifFalse: [ self refuseValue: 'cvc-elt.5.2.2.2.1' for: aConstraint ] ].
 	self takeText: text.
 	value ifNil: [ ^ self ].
-	value = (self valueOf: aConstraint ifInvalid: [ nil ]) ifFalse: [ self refuseValue: 'cvc-elt.5.2.2.2.2' for: aConstraint ]
+	fixed := self valueOf: aConstraint ifInvalid: [ :rule :reason |
+			         (XSProblem isOpenRule: rule) ifTrue: [ ^ self problem: rule reason: reason ].
+			         nil ].
+	value = fixed ifFalse: [ self refuseValue: 'cvc-elt.5.2.2.2.2' for: aConstraint ]
 ]
 
 { #category : 'attributes' }
@@ -485,6 +490,15 @@ XSElementAssessment >> newProblem: aRule reason: aString attribute: anXSName [
 	^ result
 ]
 
+{ #category : 'problems' }
+XSElementAssessment >> noteRule: aRule for: anAssessment [
+	"I or an attribute of mine have no value because of aRule. When it leaves the value open, the assertions around me cannot use it, and a missing ID or key can be this one."
+
+	(XSProblem isOpenRule: aRule) ifFalse: [ ^ self ].
+	anAssessment openRule: aRule.
+	validator beIncomplete
+]
+
 { #category : 'accessing' }
 XSElementAssessment >> parent [
 
@@ -660,7 +674,11 @@ XSElementAssessment >> takeDefault: aConstraint [
 								   lexical.
 								   type label }) ] ].
 	value := self valueOf: aConstraint ifInvalid: [ :rule :reason |
-		         ^ self problem: 'cvc-elt.5.1.1' reason: 'The default value does not belong to the type of the element. ' , reason ].
+			         self noteRule: rule for: self.
+			         ^ self
+				           problem: (XSProblem rule: rule standingFor: 'cvc-elt.5.1.1')
+				           reason:
+				           (openRule ifNil: [ 'The default value does not belong to the type of the element. ' , reason ] ifNotNil: [ reason ]) ].
 	self identifyContent
 ]
 
@@ -684,6 +702,7 @@ XSElementAssessment >> takeText: aString [
 	lexical := aString.
 	value := type simpleContent typedValueFrom: aString in: context ifInvalid: [ :rule :reason |
 			         self problem: rule reason: reason.
+			         self noteRule: rule for: self.
 			         ^ self ].
 	self identifyContent
 ]

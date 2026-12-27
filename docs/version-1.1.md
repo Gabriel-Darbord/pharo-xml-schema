@@ -185,6 +185,10 @@ An expression cannot take all the time or all the memory:
 
 Behind a limit nobody knows the answer. The report then has a problem with the rule `resource-limit`, and `isValid` answers false.
 
+A value whose own check has no answer is unknown for the expressions around it too. So when the assertion of a type `t` reaches a limit, another assertion that compares a value of this type also gives `resource-limit`, and not `cvc-assertion`. An assertion that does not use the value, such as `count(b) = 1`, still has its answer.
+
+The same can happen to a value in a schema, such as a default value or an `xs:enumeration`. Then the schema is refused with `resource-limit` or `unsupported`, and the problem does not say that the value is wrong.
+
 ## Valid, invalid or unknown
 
 `outcome` tells the three cases apart:

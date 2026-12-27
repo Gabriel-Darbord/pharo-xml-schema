@@ -20,6 +20,12 @@ Class {
 }
 
 { #category : 'reading' }
+XSIdentityRow >> beBroken [
+
+	isBroken := true
+]
+
+{ #category : 'reading' }
 XSIdentityRow >> breakFor: anInteger because: aString [
 
 	isBroken ifTrue: [ ^ self ].
@@ -121,10 +127,10 @@ XSIdentityRow >> setTable: aTable element: anAssessment depth: anInteger [
 
 { #category : 'reading' }
 XSIdentityRow >> take: anAssessment at: anInteger [
-	"The node has a wrong value when it has none here. This was reported already."
+	"The node has a wrong or an open value when it has none here. This was reported already."
 
 	anAssessment value
-		ifNil: [ anAssessment declaration ifNotNil: [ isBroken := true ] ]
+		ifNil: [ (anAssessment declaration isNotNil or: [ anAssessment openRule isNotNil ]) ifTrue: [ self beBroken ] ]
 		ifNotNil: [ :value | values at: anInteger put: (element version fieldValueOf: value) ]
 ]
 

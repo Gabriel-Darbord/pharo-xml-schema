@@ -62,6 +62,13 @@ XSStepNode >> isSimpleOperand [
 
 { #category : 'testing' }
 XSStepNode >> needsContent [
+	"The value of an element is its content. So self and parent need it like a dot does."
+
+	^ axis ~= 'attribute'
+]
+
+{ #category : 'testing' }
+XSStepNode >> needsContentToStart [
 
 	^ (#( 'attribute' 'self' 'parent' ) includes: axis) not
 ]

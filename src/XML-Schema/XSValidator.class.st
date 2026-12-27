@@ -179,7 +179,7 @@ XSValidator >> report [
 
 { #category : 'initialization' }
 XSValidator >> reset [
-	"Forget the last document."
+	"Forget the last document, also when it stopped in the middle."
 
 	current := nil.
 	counter := 0.
@@ -188,7 +188,8 @@ XSValidator >> reset [
 	references := OrderedCollection new.
 	entities := Set new.
 	scopes := OrderedCollection new.
-	isComplete := true
+	isComplete := true.
+	self retention end
 ]
 
 { #category : 'accessing' }

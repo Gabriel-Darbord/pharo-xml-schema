@@ -43,6 +43,12 @@ XSFilterNode >> evaluateIn: aFocus [
 				  (self acceptsIn: (aFocus at: each position: index size: items size)) ifTrue: [ stream nextPut: each ] ] ]
 ]
 
+{ #category : 'testing' }
+XSFilterNode >> needsContentToStart [
+
+	^ operand needsContentToStart or: [ predicate needsContent ]
+]
+
 { #category : 'accessing' }
 XSFilterNode >> parts [
 

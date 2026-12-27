@@ -1,5 +1,7 @@
 "
 I am a node of the tree that an assertion sees. The tree holds one element of a document and what is inside. It begins with the element that has the assertion, so nothing outside of it can be reached.
+
+I have an open rule when nobody knows my value, see XSUnknownValue.
 "
 Class {
 	#name : 'XSDataNode',
@@ -8,7 +10,8 @@ Class {
 		'name',
 		'parent',
 		'order',
-		'type'
+		'type',
+		'openRule'
 	],
 	#category : 'XML-Schema-Expressions',
 	#package : 'XML-Schema',
@@ -26,6 +29,12 @@ XSDataNode >> attributesDo: aBlock [
 	"Only elements have attributes."
 
 	
+]
+
+{ #category : 'evaluating' }
+XSDataNode >> checkKnown [
+
+	openRule ifNotNil: [ XSUnknownValue signalFor: self rule: openRule ]
 ]
 
 { #category : 'axes' }
@@ -83,6 +92,13 @@ XSDataNode >> name [
 XSDataNode >> name: anXSName [
 
 	name := anXSName
+]
+
+{ #category : 'accessing' }
+XSDataNode >> openRule: aString [
+	"The value of this node was checked, but the check came to no end. This is the rule of the problem that says so."
+
+	openRule := aString
 ]
 
 { #category : 'accessing' }

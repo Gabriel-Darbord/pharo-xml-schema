@@ -19,7 +19,7 @@ So a schema with a `key` for the whole document needs memory for each key. `vali
 An assertion of version 1.1 can look at all that is in its element. So the validator keeps a small copy of it: the elements, the typed values, the attributes and the text.
 
 - Nothing is kept outside of an element whose type has such an assertion. A schema without assertions keeps nothing.
-- An assertion that only looks at attributes, or at the value of an element with simple content, needs no copy of the content.
+- An assertion that only looks at attributes, or at `$value`, needs no copy of the content. The value of the element itself, as in `. = 'x'` or `self::a = 'x'`, is its content and needs the copy.
 - The copy goes away at the end of the outermost element that needs it.
 
 So the place of an assertion matters. When each record of a long list has its own assertion, only one record is in memory at a time. An assertion on the root of the document keeps the whole document. `XSRetentionMeasure` in the group `Suite` measures this with 20,000 records, whose assertion compares two dates:

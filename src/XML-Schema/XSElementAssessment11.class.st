@@ -53,7 +53,13 @@ XSElementAssessment11 >> alternative [
 XSElementAssessment11 >> attributePairs [
 	"What was found out about my attributes, as the tree for assertions needs it."
 
-	^ attributes collect: [ :each | XSDataAttribute name: each name string: each lexical value: each value ]
+	^ attributes collect: [ :each |
+			  | pair |
+			  pair := XSDataAttribute name: each name string: (self stringOf: each type: each type) value: each value.
+			  each openRule ifNotNil: [ :rule |
+					  pair openRule: rule.
+					  each type isUnion ifTrue: [ pair hideString ] ].
+			  pair ]
 ]
 
 { #category : 'starting' }
@@ -129,10 +135,11 @@ XSElementAssessment11 >> endNode [
 	"All that is in me is known now, but not yet for my own assertions: they see me without a type."
 
 	node ifNil: [ ^ self ].
+	node openRule: openRule.
 	self keepWords.
 	isSkipped ifTrue: [ ^ self ].
 	isNilled ifTrue: [ ^ node beNilled ].
-	self hasSimpleContent ifTrue: [ ^ self keepText: (value ifNil: [ lexical ifNil: [ '' ] ] ifNotNil: [ value lexical ]) ].
+	self hasSimpleContent ifTrue: [ ^ self keepText: (self stringOf: self type: type simpleContent) ].
 	(isDefault and: [ lexical isNotNil ]) ifTrue: [ self keepText: lexical ]
 ]
 
@@ -141,6 +148,7 @@ XSElementAssessment11 >> findType: anArray [
 
 	| local |
 	super findType: anArray.
+	isSkipped ifTrue: [ ^ self ].
 	type isErrorType ifTrue: [ ^ self refuseErrorType ].
 	isWild ifFalse: [ ^ self ].
 	local := parent type locallyDeclaredTypeOf: name.
@@ -163,6 +171,13 @@ XSElementAssessment11 >> giveTypeToNode [
 				 type isMixed
 					 ifTrue: [ 'mixed' ]
 					 ifFalse: [ 'element-only' ] ])
+]
+
+{ #category : 'assertions' }
+XSElementAssessment11 >> hasOpenString [
+	"Answer whether nobody knows what becomes of the white space in me."
+
+	^ openRule isNotNil and: [ isSkipped or: [ type simpleContent isUnion ] ]
 ]
 
 { #category : 'content' }
@@ -203,12 +218,15 @@ XSElementAssessment11 >> isRetaining [
 { #category : 'assertions' }
 XSElementAssessment11 >> keepText: aString [
 
+	| kept |
 	aString ifEmpty: [ ^ self ].
 	(validator retention addText: aString) ifNotNil: [ :order |
-			node addChild: (XSDataText new
-					 string: aString;
-					 order: order;
-					 yourself) ]
+			kept := XSDataText new
+				        string: aString;
+				        order: order;
+				        yourself.
+			self hasOpenString ifTrue: [ kept openRule: openRule ].
+			node addChild: kept ]
 ]
 
 { #category : 'assertions' }
@@ -274,7 +292,7 @@ XSElementAssessment11 >> refuseErrorType [
 
 { #category : 'types' }
 XSElementAssessment11 >> selectType: anArray [
-	"The type alternatives choose before anything else is known about me. A lax wildcard gives me the type that the type around me has for my name."
+	"The type alternatives choose before anything else is known about me. A lax wildcard gives me the type that the type around me has for my name. When no type can be chosen, nothing in me can be checked."
 
 	declaration ifNil: [ ^ isWild & isStrict not ifTrue: [ parent type locallyDeclaredTypeOf: name ] ].
 	declaration typeTable ifNil: [ ^ declaration type ].
@@ -282,8 +300,24 @@ XSElementAssessment11 >> selectType: anArray [
 		               on: XSLimitReached
 		               do: [ :error |
 				               self problem: error openRule reason: 'The type of the element could not be chosen. ' , error sentence.
+				               self noteRule: error openRule for: self.
+				               self beSkippedForError.
 				               ^ self version builtInTypes anyType ].
 	^ alternative type
+]
+
+{ #category : 'starting' }
+XSElementAssessment11 >> skippedPairs: anArray [
+	"My attributes, which were not checked."
+
+	^ anArray collect: [ :each |
+			  | pair |
+			  pair := XSDataAttribute name: each key string: each value value: nil.
+			  openRule ifNotNil: [
+					  pair
+						  openRule: openRule;
+						  hideString ].
+			  pair ]
 ]
 
 { #category : 'starting' }
@@ -296,23 +330,35 @@ XSElementAssessment11 >> start: anArray [
 
 { #category : 'starting' }
 XSElementAssessment11 >> startChild: anAssessment [
+	"When nobody knows my type, nobody knows those of my children."
 
 	self keepWords.
+	isSkipped ifTrue: [ anAssessment openRule: openRule ].
 	^ super startChild: anAssessment
 ]
 
-{ #category : 'assertions' }
+{ #category : 'starting' }
 XSElementAssessment11 >> startNode: anArray [
-	"Keep me for an assertion, as long as there is room."
+	"Keep me for an assertion, as long as there is room for me and all my attributes. An assertion that needs no content gets a node of its own."
 
-	| pairs |
+	| pairs found |
 	pairs := isSkipped
-		         ifTrue: [ anArray collect: [ :each | XSDataAttribute name: each key string: each value value: nil ] ]
+		         ifTrue: [ self skippedPairs: anArray ]
 		         ifFalse: [ self attributePairs ].
 	validator retention addNode ifNil: [ ^ self ].
-	node := self newNode: pairs.
-	node order: validator retention lastOrder.
-	pairs do: [ :each | each order: (validator retention addText: each string) ]
+	found := self newNode: pairs.
+	found order: validator retention lastOrder.
+	pairs do: [ :each | each order: ((validator retention addTextOfSize: each stringSize) ifNil: [ ^ self ]) ].
+	node := found
+]
+
+{ #category : 'assertions' }
+XSElementAssessment11 >> stringOf: anAssessment type: aSimpleType [
+	"The string that an assertion sees, after the type handled the white space. For an open value of a union nobody knows which member does this."
+
+	anAssessment value ifNotNil: [ :found | ^ found lexical ].
+	(anAssessment openRule isNil or: [ aSimpleType isUnion ]) ifTrue: [ ^ anAssessment lexical ifNil: [ '' ] ].
+	^ aSimpleType normalize: anAssessment lexical
 ]
 
 { #category : 'content' }

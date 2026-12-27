@@ -2,6 +2,8 @@
 I am what a validation found out about an element or an attribute.
 
 My value is an XSSimpleValue, or nil when I have no simple value or a wrong one. My lexical form is the text of the document, or the default value when the document has none; then isDefault is true.
+
+I have an open rule when a check of my value came to no end, because of a limit or of something unsupported. Then my value is nil too, but it is not known to be wrong.
 "
 Class {
 	#name : 'XSAssessment',
@@ -11,7 +13,8 @@ Class {
 		'lexical',
 		'value',
 		'declaration',
-		'isDefault'
+		'isDefault',
+		'openRule'
 	],
 	#category : 'XML-Schema-Validation',
 	#package : 'XML-Schema',
@@ -78,6 +81,19 @@ XSAssessment >> name [
 XSAssessment >> name: anObject [
 
 	name := anObject
+]
+
+{ #category : 'accessing' }
+XSAssessment >> openRule [
+	"The rule of the problem that leaves my value open, because its check reached a limit or needs something that is not supported. It is nil when my value is known or wrong."
+
+	^ openRule
+]
+
+{ #category : 'accessing' }
+XSAssessment >> openRule: aString [
+
+	openRule := aString
 ]
 
 { #category : 'printing' }

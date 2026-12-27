@@ -111,6 +111,13 @@ XSExpressionNode >> needsContent [
 	^ self parts anySatisfy: [ :each | each needsContent ]
 ]
 
+{ #category : 'testing' }
+XSExpressionNode >> needsContentToStart [
+	"Answer the same as needsContent when I am the begin of a path. Then only the nodes that I find count, and not what is in them."
+
+	^ self needsContent
+]
+
 { #category : 'evaluating' }
 XSExpressionNode >> nodesIn: aFocus [
 

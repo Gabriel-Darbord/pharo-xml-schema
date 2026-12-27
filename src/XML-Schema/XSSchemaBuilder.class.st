@@ -299,7 +299,11 @@ XSSchemaBuilder >> constraintFrom: aNode for: aType rule: aRule [
 	(self forbidsManyIdentifiers and: [ aType isDerivedFromID ]) ifTrue: [
 		self problem: aRule , '.3' reason: 'An attribute of the type ID cannot have a default or fixed value' node: aNode ].
 	constraint value: (aType typedValueFrom: constraint lexical in: aNode context ifInvalid: [ :rule :reason |
-				 self problem: aRule , '.2' reason: reason node: aNode.
+				 self
+					 refuseValueFor: rule
+					 reason: reason
+					 as: aRule , '.2'
+					 node: aNode.
 				 nil ]).
 	^ constraint
 ]
@@ -641,6 +645,13 @@ XSSchemaBuilder >> problemOf: aGroup asRestrictionOf: anotherGroup [
 XSSchemaBuilder >> problems [
 
 	^ problems
+]
+
+{ #category : 'problems' }
+XSSchemaBuilder >> refuseValueFor: aRule reason: aString as: anotherRule node: aNode [
+	"A value in the schema broke aRule. Report it with anotherRule, which the standard has for this place."
+
+	self problem: (XSProblem rule: aRule standingFor: anotherRule) reason: aString node: aNode
 ]
 
 { #category : 'finding' }

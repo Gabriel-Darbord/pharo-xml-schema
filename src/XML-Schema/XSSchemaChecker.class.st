@@ -44,7 +44,11 @@ XSSchemaChecker >> check: aConstraint of: anElement at: aNode [
 	(builder forbidsManyIdentifiers and: [ type isDerivedFromID ]) ifTrue: [
 		builder problem: 'e-props-correct.5' reason: 'An element of the type ID cannot have a default or fixed value' node: aNode ].
 	aConstraint value: (type typedValueFrom: aConstraint lexical in: aNode context ifInvalid: [ :rule :reason |
-				 builder problem: 'e-props-correct.2' reason: reason node: aNode.
+				 builder
+					 refuseValueFor: rule
+					 reason: reason
+					 as: 'e-props-correct.2'
+					 node: aNode.
 				 nil ])
 ]
 

@@ -27,7 +27,12 @@ XSPathNode >> evaluateIn: aFocus [
 
 { #category : 'testing' }
 XSPathNode >> needsContent [
-	"The dot before a slash only names the element."
 
-	^ (left isContextItem not and: [ left needsContent ]) or: [ right needsContent ]
+	^ left needsContentToStart or: [ right needsContent ]
+]
+
+{ #category : 'testing' }
+XSPathNode >> needsContentToStart [
+
+	^ left needsContentToStart or: [ right needsContentToStart ]
 ]

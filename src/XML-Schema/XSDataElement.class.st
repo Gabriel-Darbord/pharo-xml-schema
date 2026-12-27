@@ -159,6 +159,7 @@ XSDataElement >> string [
 XSDataElement >> typedAtoms [
 
 	isNilled ifTrue: [ ^ #(  ) ].
+	self checkKnown.
 	content = 'simple' ifTrue: [ ^ value ifNil: [ { (XSSimpleValue untyped: self string) } ] ifNotNil: [ value atoms ] ].
 	content = 'empty' ifTrue: [ ^ #(  ) ].
 	content = 'element-only' ifTrue: [

@@ -94,3 +94,10 @@ XSIdentityTable >> setConstraint: aConstraint [
 	references := OrderedCollection new.
 	openRows := OrderedCollection new
 ]
+
+{ #category : 'reading' }
+XSIdentityTable >> skip: anAssessment [
+	"Nothing in this element is checked. When this is so because its type is not known, a field can be there."
+
+	anAssessment openRule ifNotNil: [ openRows do: [ :each | each beBroken ] ]
+]

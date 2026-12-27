@@ -21,6 +21,7 @@ XSDataText >> kind [
 { #category : 'accessing' }
 XSDataText >> string [
 
+	self checkKnown.
 	^ string
 ]
 
@@ -33,5 +34,5 @@ XSDataText >> string: aString [
 { #category : 'accessing' }
 XSDataText >> typedAtoms [
 
-	^ { (XSSimpleValue untyped: string) }
+	^ { (XSSimpleValue untyped: self string) }
 ]

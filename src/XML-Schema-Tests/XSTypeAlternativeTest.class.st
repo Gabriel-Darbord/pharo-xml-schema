@@ -103,6 +103,23 @@ XSTypeAlternativeTest >> testInvalidAlternatives [
 	self assert: (self schemaRulesOf: (element format: { '<xs:alternative test="@" type="xs:int"/>' })) equals: #( 'xpath-valid' )
 ]
 
+{ #category : 'tests' }
+XSTypeAlternativeTest >> testOpenAlternative [
+	"When a limit stops the choice of a type, nothing in the element is checked and nothing in it is called wrong."
+
+	| condition schema large |
+	condition := ' or ' join: ((1 to: 500) collect: [ :each | '@a = &quot;' , each printString , '&quot;' ]).
+	large := String new: 80000 withAll: $x.
+	schema := self schema:
+		          '<xs:element name="n" type="xs:int"/><xs:element name="r"><xs:complexType><xs:sequence><xs:element name="i" type="xs:anyType"><xs:alternative test="'
+		          , condition
+		          ,
+		          '" type="xs:int"/></xs:element></xs:sequence><xs:assert test="i lt 10"/><xs:assert test="not(i/n = 1)"/><xs:assert test="count(i) = 1"/></xs:complexType></xs:element>'.
+	self
+		assert: (self rulesOf: '<r><i a="' , large , '"><n>x</n></i></r>' in: schema) asArray
+		equals: #( 'resource-limit' 'resource-limit' 'resource-limit' )
+]
+
 { #category : 'tests - schemas' }
 XSTypeAlternativeTest >> testSameNameNeedsSameAlternatives [
 

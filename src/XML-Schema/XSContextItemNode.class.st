@@ -26,3 +26,10 @@ XSContextItemNode >> needsContent [
 
 	^ true
 ]
+
+{ #category : 'testing' }
+XSContextItemNode >> needsContentToStart [
+	"The dot before a slash only names the element."
+
+	^ false
+]

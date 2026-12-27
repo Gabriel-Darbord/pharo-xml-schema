@@ -49,7 +49,13 @@ XSRetention >> addNode [
 { #category : 'adding' }
 XSRetention >> addText: aString [
 
-	^ self add: 1 + aString size
+	^ self addTextOfSize: aString size
+]
+
+{ #category : 'adding' }
+XSRetention >> addTextOfSize: anInteger [
+
+	^ self add: 1 + anInteger
 ]
 
 { #category : 'adding' }

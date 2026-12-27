@@ -53,6 +53,15 @@ XSProblem class >> rule: aString reason: anotherString node: aNode [
 		  yourself
 ]
 
+{ #category : 'rules' }
+XSProblem class >> rule: aRule standingFor: anotherRule [
+	"A value broke aRule, and the standard has anotherRule for wrong values at its place. Answer the rule to report. A rule that leaves the question open stays, because then the value is not known to be wrong."
+
+	^ (self isOpenRule: aRule)
+		  ifTrue: [ aRule ]
+		  ifFalse: [ anotherRule ]
+]
+
 { #category : 'accessing' }
 XSProblem class >> unsupportedRule [
 	"The rule of a problem that says that this library does not know a part of the standard. Then nobody knows whether the document or the schema is valid."

@@ -3,13 +3,16 @@ I am a pattern of the XPath function matches. Such a pattern is like one of XML 
 
 I do not support a ^ or a $ at another place, references to a group, groups that begin with (? and quantifiers that take as little as possible, such as a+?.
 
+I know my pattern, so a call of matches can keep the last one of us in one variable, also when several processes use the call.
+
 (XSExpressionRegex on: '^a|b$') matches: 'xb'
 "
 Class {
 	#name : 'XSExpressionRegex',
 	#superclass : 'Object',
 	#instVars : [
-		'regex'
+		'regex',
+		'pattern'
 	],
 	#category : 'XML-Schema-Expressions',
 	#package : 'XML-Schema',
@@ -69,6 +72,13 @@ XSExpressionRegex >> matches: aString [
 	^ regex matches: aString
 ]
 
+{ #category : 'accessing' }
+XSExpressionRegex >> pattern [
+	"The pattern as it was given."
+
+	^ pattern
+]
+
 { #category : 'private' }
 XSExpressionRegex >> scan: aString do: aBlock [
 	"Give each sign of the pattern with its index to aBlock, but not those after a backslash or in square brackets. The third argument counts the open round brackets."
@@ -98,22 +108,23 @@ XSExpressionRegex >> scan: aString do: aBlock [
 XSExpressionRegex >> setPattern: aString [
 	"Every alternative at the top has its own begin and end."
 
-	| anything pattern |
+	| anything whole |
+	pattern := aString.
 	anything := '[\s\S]*'.
-	pattern := '|' join: ((self branchesOf: aString) collect: [ :each |
-				            | branch isOpen |
-				            branch := each.
-				            isOpen := branch isEmpty or: [ branch first ~= $^ ].
-				            String streamContents: [ :stream |
-						            isOpen
-							            ifTrue: [ stream nextPutAll: anything ]
-							            ifFalse: [ branch := branch allButFirst ].
-						            isOpen := (self endsWithAnchor: branch) not.
-						            isOpen ifFalse: [ branch := branch allButLast ].
-						            self checkAnchorsIn: branch.
-						            stream nextPutAll: branch.
-						            isOpen ifTrue: [ stream nextPutAll: anything ] ] ]).
-	regex := [ XSRegex11 on: pattern ]
+	whole := '|' join: ((self branchesOf: aString) collect: [ :each |
+				          | branch isOpen |
+				          branch := each.
+				          isOpen := branch isEmpty or: [ branch first ~= $^ ].
+				          String streamContents: [ :stream |
+						          isOpen
+							          ifTrue: [ stream nextPutAll: anything ]
+							          ifFalse: [ branch := branch allButFirst ].
+						          isOpen := (self endsWithAnchor: branch) not.
+						          isOpen ifFalse: [ branch := branch allButLast ].
+						          self checkAnchorsIn: branch.
+						          stream nextPutAll: branch.
+						          isOpen ifTrue: [ stream nextPutAll: anything ] ] ]).
+	regex := [ XSRegex11 on: whole ]
 		         on: XSInvalidRegex
 		         do: [ :error | XSExpressionError signal: 'FORX0002' because: ('The pattern {1} is wrong' format: { aString }) ]
 ]

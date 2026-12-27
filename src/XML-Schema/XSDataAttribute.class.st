@@ -6,7 +6,8 @@ Class {
 	#superclass : 'XSDataNode',
 	#instVars : [
 		'string',
-		'value'
+		'value',
+		'isStringHidden'
 	],
 	#category : 'XML-Schema-Expressions',
 	#package : 'XML-Schema',
@@ -33,6 +34,20 @@ XSDataAttribute >> followingSiblingsDo: aBlock [
 	"An attribute has no siblings."
 
 	
+]
+
+{ #category : 'building' }
+XSDataAttribute >> hideString [
+	"Nobody knows what the type does with the white space in me, as long as my value is not known."
+
+	isStringHidden := true
+]
+
+{ #category : 'initialization' }
+XSDataAttribute >> initialize [
+
+	super initialize.
+	isStringHidden := false
 ]
 
 { #category : 'accessing' }
@@ -72,11 +87,20 @@ XSDataAttribute >> setName: anXSName string: aString value: aSimpleValue [
 { #category : 'accessing' }
 XSDataAttribute >> string [
 
+	isStringHidden ifTrue: [ self checkKnown ].
 	^ string
+]
+
+{ #category : 'accessing' }
+XSDataAttribute >> stringSize [
+	"The number of characters in me, also when my string is hidden."
+
+	^ string size
 ]
 
 { #category : 'accessing' }
 XSDataAttribute >> typedAtoms [
 
+	self checkKnown.
 	^ value ifNil: [ { (XSSimpleValue untyped: string) } ] ifNotNil: [ value atoms ]
 ]
