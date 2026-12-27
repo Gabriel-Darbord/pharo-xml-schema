@@ -40,12 +40,6 @@ XSBooleanPrimitive >> orderOf: aValue with: anotherValue [
 		  ifFalse: [ -1 ]
 ]
 
-{ #category : 'expressions' }
-XSBooleanPrimitive >> stringOf: aValue [
-
-	^ aValue printString
-]
-
 { #category : 'reading' }
 XSBooleanPrimitive >> valueFrom: aString in: aContext [
 
