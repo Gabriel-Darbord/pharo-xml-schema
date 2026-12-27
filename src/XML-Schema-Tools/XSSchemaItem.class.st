@@ -20,6 +20,26 @@ Class {
 }
 
 { #category : 'instance creation' }
+XSSchemaItem class >> forAlternative: aTypeAlternative [
+
+	^ self new
+		  setName: nil
+		  kind: 'alternative'
+		  type: aTypeAlternative type
+		  component: aTypeAlternative
+]
+
+{ #category : 'instance creation' }
+XSSchemaItem class >> forAssertion: anAssertion [
+
+	^ self new
+		  setName: nil
+		  kind: 'assertion'
+		  type: nil
+		  component: anAssertion
+]
+
+{ #category : 'instance creation' }
 XSSchemaItem class >> forAttribute: aDeclaration [
 
 	^ self new setName: aDeclaration name kind: 'attribute' type: aDeclaration type component: aDeclaration
@@ -48,6 +68,16 @@ XSSchemaItem class >> forAttributeWildcard: aWildcard [
 XSSchemaItem class >> forElement: aDeclaration [
 
 	^ self new setName: aDeclaration name kind: 'element' type: aDeclaration type component: aDeclaration
+]
+
+{ #category : 'instance creation' }
+XSSchemaItem class >> forOpenContent: anOpenContent [
+
+	^ self new
+		  setName: nil
+		  kind: 'open content'
+		  type: nil
+		  component: anOpenContent
 ]
 
 { #category : 'instance creation' }
