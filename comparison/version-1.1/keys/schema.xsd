@@ -1,0 +1,17 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!-- Two IDs on one element, and constraints that refer to others. -->
+  <xs:element name="team"><xs:complexType><xs:sequence>
+    <xs:element name="member" type="member" maxOccurs="unbounded"/>
+    <xs:element name="lead" type="xs:int"/>
+  </xs:sequence></xs:complexType>
+    <xs:key name="number"><xs:selector xpath="member"/><xs:field xpath="@number"/></xs:key>
+    <xs:keyref name="lead" refer="number"><xs:selector xpath="lead"/><xs:field xpath="."/></xs:keyref>
+  </xs:element>
+  <xs:complexType name="member">
+    <xs:sequence><xs:element name="friend" type="xs:IDREF" minOccurs="0" maxOccurs="2"/></xs:sequence>
+    <xs:attribute name="number" type="xs:int" use="required"/>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="nick" type="xs:ID"/>
+    <xs:assert test="not(friend = @id)"/>
+  </xs:complexType>
+</xs:schema>

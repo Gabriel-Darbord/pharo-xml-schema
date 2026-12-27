@@ -1,0 +1,19 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!-- The types and the facets that version 1.1 adds. -->
+  <xs:element name="values"><xs:complexType><xs:choice maxOccurs="unbounded">
+    <xs:element name="even" type="even"/>
+    <xs:element name="stamp" type="xs:dateTimeStamp"/>
+    <xs:element name="local" type="local"/>
+    <xs:element name="zoned" type="zoned"/>
+    <xs:element name="years" type="xs:yearMonthDuration"/>
+    <xs:element name="sorted" type="sorted"/>
+    <xs:element name="either" type="either"/>
+    <xs:element name="year" type="xs:gYear"/>
+  </xs:choice></xs:complexType></xs:element>
+  <xs:simpleType name="even"><xs:restriction base="xs:integer"><xs:assertion test="$value mod 2 eq 0"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="local"><xs:restriction base="xs:time"><xs:explicitTimezone value="prohibited"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="zoned"><xs:restriction base="xs:date"><xs:explicitTimezone value="required"/><xs:assertion test="$value ge xs:date('2000-01-01Z')"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="ints"><xs:list itemType="xs:int"/></xs:simpleType>
+  <xs:simpleType name="sorted"><xs:restriction base="ints"><xs:minLength value="1"/><xs:assertion test="every $i in 2 to count($value) satisfies $value[$i - 1] le $value[$i]"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="either"><xs:union memberTypes="even xs:boolean xs:NCName"/></xs:simpleType>
+</xs:schema>

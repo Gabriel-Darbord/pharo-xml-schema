@@ -46,14 +46,15 @@ XSSuiteReport >> contents [
 	"The figures and the explained differences, as Markdown."
 
 	^ String streamContents: [ :stream |
-			  stream
-				  << '# Results of the test suite of the W3C';
+			  (stream << '# Results of the test suite of the W3C')
+				  << self version label;
 				  lf;
 				  lf;
 				  << 'The tests write this page, see [conformance](conformance.md). Do not change it by hand.';
 				  lf;
 				  lf.
 			  self writeFiguresOn: stream.
+			  self version earlier ifNotNil: [ :earlier | self writeChangesSince: earlier on: stream ].
 			  self writeDifferencesOn: stream ]
 ]
 
@@ -92,6 +93,26 @@ XSSuiteReport >> share: aNumber of: aTotal [
 	^ (aNumber * 10000 // aTotal / 100 printShowingDecimalPlaces: 2) , ' %'
 ]
 
+{ #category : 'accessing' }
+XSSuiteReport >> version [
+
+	^ run suite version
+]
+
+{ #category : 'private' }
+XSSuiteReport >> writeChangesSince: aVersion on: aStream [
+	"The figures of the tests that say something about my version only, for each test set."
+
+	aStream << '## Tests that count only for version ' << self version name << String lf << String lf.
+	aStream << 'These tests do not count for version ' << aVersion name << '. A row is a test set.' << String lf << String lf.
+	self writeSetsOf: run suite newCases on: aStream.
+	aStream << '## Tests with another expected answer than for version ' << aVersion name << String lf << String lf.
+	self writeSetsOf: run suite changedCases on: aStream.
+	aStream << '## Tests that count only for version ' << aVersion name << String lf << String lf.
+	run suite goneCases do: [ :each | aStream << '- `' << each << '`' << String lf ].
+	aStream lf
+]
+
 { #category : 'private' }
 XSSuiteReport >> writeDifference: aCase on: aStream [
 
@@ -103,13 +124,13 @@ XSSuiteReport >> writeDifference: aCase on: aStream [
 { #category : 'private' }
 XSSuiteReport >> writeDifferencesOn: aStream [
 
-	(self group: run differences by: [ :each | (XSSuiteExplanation for: each) ifNil: [ '' ] ifNotNil: [ :found | found rule ] ]) do: [
+	(self group: run differences by: [ :each | (run explanationFor: each) ifNil: [ '' ] ifNotNil: [ :found | found rule ] ]) do: [
 			:each |
 			(aStream << '## ')
 				<< (each key ifEmpty: [ 'Without an explanation' ]);
 				lf;
 				lf.
-			(XSSuiteExplanation for: each value first) ifNotNil: [ :found |
+			(run explanationFor: each value first) ifNotNil: [ :found |
 					(aStream << '> ')
 						<< found sentence;
 						lf;
@@ -141,23 +162,49 @@ XSSuiteReport >> writeFigures: aCollection named: aString on: aStream [
 { #category : 'private' }
 XSSuiteReport >> writeFiguresOn: aStream [
 
-	| done |
-	done := run cases select: [ :each | run answers includesKey: each ].
-	self row: #( 'Contributor' 'Schema tests' 'As expected' 'Document tests' 'As expected' 'Share' ) on: aStream.
-	self row: #( '---' '---:' '---:' '---:' '---:' '---:' ) on: aStream.
-	(self group: done by: [ :each | each contributor ]) do: [ :each | self writeFigures: each value named: each key on: aStream ].
-	self writeFigures: done named: '**All**' on: aStream.
-	aStream lf
+	self
+		writeTableOf: (run cases select: [ :each | run answers includesKey: each ])
+		by: [ :each | each contributor ]
+		title: 'Contributor'
+		on: aStream
 ]
 
 { #category : 'accessing' }
 XSSuiteReport >> writeIn: aDirectory [
-	"Write the figures and the explained differences into one file, and the tests that do not count into another."
+	"Write the figures and the explained differences into one file, and the tests that do not count into another. Each version has its own files."
 
-	(aDirectory / 'conformance-results.md')
+	(aDirectory / (self version fileName , '-results.md'))
 		ensureDelete;
 		writeStreamDo: [ :stream | stream << self contents ].
-	(aDirectory / 'conformance-apart.txt')
+	(aDirectory / (self version fileName , '-apart.txt'))
 		ensureDelete;
 		writeStreamDo: [ :stream | stream << self apart ]
+]
+
+{ #category : 'private' }
+XSSuiteReport >> writeSetsOf: aCollection on: aStream [
+
+	self
+		writeTableOf: (aCollection select: [ :each | run answers includesKey: each ])
+		by: [ :each | each set ]
+		title: 'Test set'
+		on: aStream
+]
+
+{ #category : 'private' }
+XSSuiteReport >> writeTableOf: aCollection by: aBlock title: aString on: aStream [
+
+	self
+		row: {
+				aString.
+				'Schema tests'.
+				'As expected'.
+				'Document tests'.
+				'As expected'.
+				'Share' }
+		on: aStream.
+	self row: #( '---' '---:' '---:' '---:' '---:' '---:' ) on: aStream.
+	(self group: aCollection by: aBlock) do: [ :each | self writeFigures: each value named: each key on: aStream ].
+	self writeFigures: aCollection named: '**All**' on: aStream.
+	aStream lf
 ]

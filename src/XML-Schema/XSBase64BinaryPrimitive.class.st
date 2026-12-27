@@ -20,6 +20,12 @@ XSBase64BinaryPrimitive >> codeOf: aCharacter [
 	^ nil
 ]
 
+{ #category : 'expressions' }
+XSBase64BinaryPrimitive >> stringOf: aValue [
+
+	^ aValue base64Encoded copyWithoutAll: String crlf
+]
+
 { #category : 'reading' }
 XSBase64BinaryPrimitive >> valueFrom: aString in: aContext [
 	"Spaces can stand between any two characters. The bits that the last character has too many are 0."

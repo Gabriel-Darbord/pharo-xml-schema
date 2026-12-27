@@ -44,8 +44,7 @@ XSContentState >> findStepFor: anXSName [
 	"The rule cos-nonambig says that a name leads to one particle only. The particle can stand in several terms, because of counts."
 
 	| step |
-	step := (self next detect: [ :each | each key term allows: anXSName ] ifNone: [ nil ]) ifNotNil: [ :found |
-		        self stepBy: found key ].
+	step := (self particleFor: anXSName) ifNotNil: [ :found | self stepBy: found ].
 	(isKept and: [ step isNil or: [ step state isKept ] ]) ifTrue: [ self remember: step for: anXSName ].
 	^ step
 ]
@@ -64,12 +63,26 @@ XSContentState >> isKept [
 ]
 
 { #category : 'accessing' }
+XSContentState >> key [
+	"What tells me from the other states of my model."
+
+	^ terms
+]
+
+{ #category : 'accessing' }
 XSContentState >> next [
 	"The particles that can come next, each one with the term for what follows it."
 
 	^ next ifNil: [
 			  next := Array streamContents: [ :stream |
 				          terms do: [ :term | term linearFormDo: [ :leaf :rest | stream nextPut: leaf symbol -> rest ] ] ] ]
+]
+
+{ #category : 'private' }
+XSContentState >> particleFor: anXSName [
+	"Answer the particle that an element with this name belongs to, or nil."
+
+	^ (self next detect: [ :each | each key term allows: anXSName ] ifNone: [ ^ nil ]) key
 ]
 
 { #category : 'recovering' }

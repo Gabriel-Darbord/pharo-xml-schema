@@ -106,6 +106,10 @@ XSRestrictionCheck >> compareElement: aParticle with: aBase [
 				  reason: ('The element {1} has other identity constraints than in the base' format: { element name }) ].
 	(element block includesAll: base block) ifFalse: [
 		^ XSProblem rule: rule , '.3.2.4' reason: ('The element {1} blocks less than in the base' format: { element name }) ].
+	(element hasSameAlternativesAs: base) ifFalse: [
+			^ XSProblem
+				  rule: 'cos-content-act-restrict.2'
+				  reason: ('The element {1} chooses its type in another way than in the base' format: { element name }) ].
 	^ (element type isDerivedFrom: base type excluding: #( 'extension' )) ifFalse: [
 			  XSProblem
 				  rule: rule , '.3.2.5'

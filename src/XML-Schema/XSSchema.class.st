@@ -18,7 +18,8 @@ Class {
 		'attributeGroups',
 		'notations',
 		'identityConstraints',
-		'documents'
+		'documents',
+		'version'
 	],
 	#category : 'XML-Schema-Components',
 	#package : 'XML-Schema',
@@ -27,9 +28,17 @@ Class {
 
 { #category : 'instance creation' }
 XSSchema class >> fromFile: aFileReference [
-	"Read the schema in a file, with the files that it includes and imports. Nothing comes from the network."
+	"Read the schema in a file, with the files that it includes and imports. The rules of version 1.0 hold. Nothing comes from the network."
+
+	^ self fromFile: aFileReference version: '1.0'
+]
+
+{ #category : 'instance creation' }
+XSSchema class >> fromFile: aFileReference version: aString [
+	"Read the schema in a file with the rules of a version of the standard, '1.0' or '1.1'."
 
 	^ XSSchemaLoader new
+		  version: (XSVersion named: aString);
 		  locator: XSFileLocator new;
 		  loadFile: aFileReference;
 		  schema
@@ -37,9 +46,17 @@ XSSchema class >> fromFile: aFileReference [
 
 { #category : 'instance creation' }
 XSSchema class >> fromString: aString [
-	"Read the schema in a string. What it includes or imports is not found. Take an XSSchemaLoader with a locator for this."
+	"Read the schema in a string. The rules of version 1.0 hold. What it includes or imports is not found. Take an XSSchemaLoader with a locator for this."
+
+	^ self fromString: aString version: '1.0'
+]
+
+{ #category : 'instance creation' }
+XSSchema class >> fromString: aString version: anotherString [
+	"Read the schema in a string with the rules of a version of the standard, '1.0' or '1.1'."
 
 	^ XSSchemaLoader new
+		  version: (XSVersion named: anotherString);
 		  load: aString at: nil;
 		  schema
 ]
@@ -72,7 +89,7 @@ XSSchema >> attributeNamed: aStringOrName [
 
 	| name |
 	name := XSName from: aStringOrName.
-	^ attributes at: name ifAbsent: [ XSBuiltInAttributes named: name ]
+	^ attributes at: name ifAbsent: [ version builtInAttributes named: name ]
 ]
 
 { #category : 'accessing' }
@@ -122,6 +139,7 @@ XSSchema >> identityConstraints [
 XSSchema >> initialize [
 
 	super initialize.
+	version := XSVersion default.
 	types := Dictionary new.
 	elements := Dictionary new.
 	attributes := Dictionary new.
@@ -163,7 +181,7 @@ XSSchema >> typeNamed: aStringOrName [
 
 	| name |
 	name := XSName from: aStringOrName.
-	^ types at: name ifAbsent: [ XSBuiltInTypes typeNamed: name ]
+	^ types at: name ifAbsent: [ version builtInTypes typeNamed: name ]
 ]
 
 { #category : 'accessing' }
@@ -191,4 +209,17 @@ XSSchema >> validateTree: aNode [
 	"Validate a document or an element of XMLParser. The answer, an XSTreeReport, also has the types and the values of its elements."
 
 	^ (XSValidator on: self) validateTree: aNode
+]
+
+{ #category : 'accessing' }
+XSSchema >> version [
+	"The version of the standard whose rules hold for me and for my validators, see XSVersion."
+
+	^ version
+]
+
+{ #category : 'accessing' }
+XSSchema >> version: anXSVersion [
+
+	version := anXSVersion
 ]

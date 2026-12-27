@@ -6,6 +6,8 @@
 schema := XSSchema fromFile: 'order.xsd' asFileReference.
 ```
 
+This follows version 1.0 of the standard. `XSSchema fromFile: aFile version: '1.1'` follows [version 1.1](version-1.1.md).
+
 This also reads the files that the schema includes, imports or redefines. [Find the files of a schema](files.md) tells where they come from. `XSSchema fromString:` reads a schema from a string.
 
 A schema is read once, and it can validate any number of documents.
@@ -48,6 +50,8 @@ A report has all errors of the document, not only the first one. Each one is an 
 
 A path uses names without namespaces. The number after a name counts the brothers with the same name.
 
+Two rules leave open whether the document is valid: `resource-limit` and `unsupported`. See [valid, invalid or unknown](version-1.1.md#valid-invalid-or-unknown).
+
 The rule `well-formed` is not one of XML Schema. It says that the text is not XML. Nothing after this place is checked.
 
 One mistake gives one error where this is possible:
@@ -87,6 +91,8 @@ report valueOf: (order elementAt: 'total'). "12.50s2"
 report typeOf: (order elementAt: 'total').
 ```
 
+In version 1.1 `alternativeOf:` answers the [type alternative](version-1.1.md#type-alternatives) that gave an element its type, or nil.
+
 `valueOf:attribute:` also answers the default value of an attribute that the document does not have. `assessmentOf:` answers all that was found out about an element, as an `XSElementAssessment`.
 
 The tree does not change. It has no lines and columns, so its errors have only a path.
@@ -113,6 +119,7 @@ The block gets an `XSElementAssessment`:
 | `attributes` | all attributes, also those with a default value |
 | `isDefault` | whether the value comes from the schema |
 | `declaration`, `type` | the declaration and the type in the schema |
+| `alternative` | the type alternative that gave the type, or nil |
 | `depth`, `path` | the place in the document. The root has the depth 0 |
 
 An element with an error has a value only when its text is a value of its type. Look at the report before you trust the values.

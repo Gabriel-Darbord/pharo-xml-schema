@@ -1,0 +1,17 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!-- A group "all" with counts, a wildcard and an extension. -->
+  <xs:element name="cards"><xs:complexType><xs:sequence><xs:element name="card" type="card" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+  <xs:complexType name="card">
+    <xs:all>
+      <xs:element name="name" type="xs:token"/>
+      <xs:element name="phone" type="xs:token" minOccurs="0" maxOccurs="3"/>
+      <xs:element name="mail" type="xs:token" minOccurs="1" maxOccurs="2"/>
+      <xs:any namespace="##other" processContents="skip" minOccurs="0" maxOccurs="1"/>
+    </xs:all>
+  </xs:complexType>
+  <xs:complexType name="workCard">
+    <xs:complexContent><xs:extension base="card">
+      <xs:all><xs:element name="company" type="xs:token"/><xs:element name="room" type="xs:int" minOccurs="0"/></xs:all>
+    </xs:extension></xs:complexContent>
+  </xs:complexType>
+</xs:schema>

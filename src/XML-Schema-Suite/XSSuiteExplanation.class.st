@@ -3,7 +3,7 @@ I explain why some tests of the suite get another answer here than the suite exp
 
 My class has one method for each explanation. I name each test with its key, see XSSuiteCase, so that a new difference in the same group is not hidden.
 
-	XSSuiteExplanation all
+	XSSuiteExplanation allFor: '1.0'
 "
 Class {
 	#name : 'XSSuiteExplanation',
@@ -19,9 +19,9 @@ Class {
 	#tag : 'Running'
 }
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> addresses [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'anyURI (Datatypes, section 3.2.17)';
@@ -34,18 +34,32 @@ XSSuiteExplanation class >> addresses [
 		yourself
 ]
 
+{ #category : 'explanations' }
+XSSuiteExplanation class >> addresses11 [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'anyURI (Datatypes, section 3.3.17)';
+		sentence: 'The ·lexical space· of anyURI is the set of finite-length sequences of zero or more characters (as defined in [XML]) that ·match· the Char production from [XML].';
+		reason: 'Every string of characters is a legal value. W3C queries this test, see bug 4126.';
+		tests: #(
+			'MS-DataTypes2006-07-15/anyURI_a004_1339/anyURI_a004_1339.i/instance'
+		);
+		yourself
+]
+
 { #category : 'accessing' }
-XSSuiteExplanation class >> all [
-	"Answer the explanations of all my methods with the pragma explanation, by their names."
+XSSuiteExplanation class >> allFor: aString [
+	"Answer the explanations for a version of the standard, by the names of their methods. The argument of the pragma explanation: is the version."
 
 	| found |
-	found := Pragma allNamed: #explanation from: self class to: self class.
+	found := (Pragma allNamed: #explanation: from: self class to: self class) select: [ :each | each arguments first = aString ].
 	^ (found sorted: [ :each | each methodSelector ] ascending) collect: [ :each | self perform: each methodSelector ]
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> blockInTheMiddle [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'cos-equiv-derived-ok-rec.2';
@@ -58,8 +72,58 @@ XSSuiteExplanation class >> blockInTheMiddle [
 ]
 
 { #category : 'explanations' }
+XSSuiteExplanation class >> blockInTheMiddle11 [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'cos-equiv-derived-ok-rec.2.1';
+		sentence: 'H. {disallowed substitutions} does not contain substitution.';
+		reason: 'An element in the middle of the chain blocks substitution. The rule only looks at what the head of the group blocks. W3C queries this test, see bug 4680.';
+		tests: #(
+			'MS-Element2006-07-15/elemZ027_c/elemZ027_c/schema'
+		);
+		yourself
+]
+
+{ #category : 'explanations' }
+XSSuiteExplanation class >> brokenSchemaDocuments [
+	<explanation: '1.0'>
+
+	^ self new
+		rule: 'schema documents (section 5.1) of a document';
+		sentence: 'It is an error if any such schema document would not be fully valid with respect to a schema corresponding to the Schema for Schemas (normative) (§A)';
+		reason: 'The document names a schema that cannot be used: one breaks the schema for schemas, two are not well-formed, and two declare a prefix with an empty address, which namespaces in XML 1.0 forbid. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.';
+		tests: #(
+			'MS-Additional2006-07-15/addB063/addB063.i/instance'
+			'MS-Additional2006-07-15/addB120/addB120.i/instance'
+			'MS-Additional2006-07-15/addB124/addB124.i/instance'
+			'MS-Additional2006-07-15/addB138/addB138.i/instance'
+			'MS-Additional2006-07-15/addB139/addB139.i/instance'
+		);
+		yourself
+]
+
+{ #category : 'explanations' }
+XSSuiteExplanation class >> brokenSchemaDocuments11 [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'schema documents (section 5.1) of a document';
+		sentence: 'It is an error if any such schema document would not be fully valid with respect to a schema corresponding to the Schema for Schema Documents (Structures) (normative) (§A)';
+		reason: 'The document names a schema that cannot be used: one breaks the schema for schemas, two are not well-formed, and two declare a prefix with an empty address, which namespaces in XML 1.0 forbid. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.';
+		tests: #(
+			'MS-Additional2006-07-15/addB063/addB063.i/instance'
+			'MS-Additional2006-07-15/addB120/addB120.i/instance'
+			'MS-Additional2006-07-15/addB124/addB124.i/instance'
+			'MS-Additional2006-07-15/addB138/addB138.i/instance'
+			'MS-Additional2006-07-15/addB139/addB139.i/instance'
+		);
+		yourself
+]
+
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> charactersAboveFFFF [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'regular expressions (Datatypes, appendix F.1.1)';
@@ -89,8 +153,71 @@ XSSuiteExplanation class >> charactersAboveFFFF [
 ]
 
 { #category : 'explanations' }
+XSSuiteExplanation class >> charactersAboveFFFF11 [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'regular expressions (Datatypes, appendix G.4.2.2)';
+		sentence: 'The Cs property identifies "surrogate" characters, which do not occur at the level of the "character abstraction" that XML instance documents operate on.';
+		reason: 'The document has a character above U+FFFF, and the pattern allows its category in Unicode 6.0.0. The expected answer looks at the two halves of the character in UTF-16. W3C marks these tests as queried, see bug 4113.';
+		tests: #(
+			'MS-Regex2006-07-15/reJ11/reJ11.i/instance'
+			'MS-Regex2006-07-15/reJ13/reJ13.i/instance'
+			'MS-Regex2006-07-15/reJ19/reJ19.i/instance'
+			'MS-Regex2006-07-15/reJ21/reJ21.i/instance'
+			'MS-Regex2006-07-15/reJ23/reJ23.i/instance'
+			'MS-Regex2006-07-15/reJ25/reJ25.i/instance'
+			'MS-Regex2006-07-15/reJ29/reJ29.i/instance'
+			'MS-Regex2006-07-15/reJ31/reJ31.i/instance'
+			'MS-Regex2006-07-15/reJ33/reJ33.i/instance'
+			'MS-Regex2006-07-15/reJ35/reJ35.i/instance'
+			'MS-Regex2006-07-15/reJ61/reJ61.i/instance'
+			'MS-Regex2006-07-15/reJ69/reJ69.i/instance'
+			'MS-Regex2006-07-15/reJ75/reJ75.i/instance'
+			'MS-Regex2006-07-15/reJ77/reJ77.i/instance'
+			'MS-Regex2006-07-15/reS21/reS21.i/instance'
+			'MS-Regex2006-07-15/reS42/reS42.i/instance'
+			'MS-Regex2006-07-15/reT63/reT63.i/instance'
+			'MS-Regex2006-07-15/reT84/reT84.i/instance'
+		);
+		yourself
+]
+
+{ #category : 'explanations' }
+XSSuiteExplanation class >> circularRedefinition [
+	<explanation: '1.0'>
+
+	^ self new
+		rule: 'src-redefine.7.2';
+		sentence: 'If it has no such self-reference, then all of the following must be true:';
+		reason: 'The schema documents redefine and include each other in a circle, and W3C gives no fixed answer for the schemas. Here the redefinition finds no group to redefine, or the new group is no restriction of the old one. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.';
+		tests: #(
+			'MS-Schema2006-07-15/schU3/schU3.i/instance'
+			'MS-Schema2006-07-15/schU4/schU4.i/instance'
+			'MS-Schema2006-07-15/schU5/schU5.i/instance'
+		);
+		yourself
+]
+
+{ #category : 'explanations' }
+XSSuiteExplanation class >> circularRedefinition11 [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'src-redefine.7.2.1';
+		sentence: 'The ·actual value· of its own name attribute plus target namespace successfully ·resolves· to an attribute group definition in S2.';
+		reason: 'The schema documents redefine and include each other in a circle, and W3C gives no fixed answer for the schemas. Here the redefinition finds no group to redefine, or the new group is no restriction of the old one. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.';
+		tests: #(
+			'MS-Schema2006-07-15/schU3/schU3.i/instance'
+			'MS-Schema2006-07-15/schU4/schU4.i/instance'
+			'MS-Schema2006-07-15/schU5/schU5.i/instance'
+		);
+		yourself
+]
+
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> circularUnion [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'cos-no-circular-unions (Datatypes, section 4.1.5)';
@@ -104,8 +231,39 @@ XSSuiteExplanation class >> circularUnion [
 ]
 
 { #category : 'explanations' }
+XSSuiteExplanation class >> circularUnion11 [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'cos-st-restricts.3.3';
+		sentence: 'Neither D nor any type ·derived· from it is a member of its own transitive membership.';
+		reason: 'Two unions have each other as members. W3C queries this test, see bug 4957.';
+		tests: #(
+			'MS-SimpleType2006-07-15/ste110/ste110/schema'
+			'MS-SimpleType2006-07-15/ste110/ste110.i/instance'
+		);
+		yourself
+]
+
+{ #category : 'explanations' }
+XSSuiteExplanation class >> controlCharacters [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'versions of XML (section 1.4)';
+		sentence: 'conforming implementations of this specification which accept XML input may accept XML 1.0, XML 1.1, or both';
+		reason: 'The document is written in XML 1.1 and has a reference to a control character. This library reads XML 1.0 only.';
+		tests: #(
+			'XmlVersions/xv003/xv003.v01.xml/instance'
+			'XmlVersions/xv006/xv006.v01.xml/instance'
+			'XmlVersions/xv008/xv008.v01.xml/instance'
+		);
+		yourself
+]
+
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> elementInsteadOfChoice [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'rcase-RecurseAsIfGroup';
@@ -118,16 +276,37 @@ XSSuiteExplanation class >> elementInsteadOfChoice [
 		yourself
 ]
 
-{ #category : 'accessing' }
-XSSuiteExplanation class >> for: aCase [
-	"Answer the explanation of the different answer to this test, or nil."
+{ #category : 'explanations' }
+XSSuiteExplanation class >> elementNextToWildcard [
+	<explanation: '1.1'>
 
-	^ self all detect: [ :each | each explains: aCase ] ifNone: [ nil ]
+	^ self new
+		rule: 'cos-nonambig';
+		sentence: 'Note: Content models in which an ·element particle· and a ·wildcard particle· ·compete· with each other are not prohibited.';
+		reason: 'After three elements m1 the next one fits the element m1 and the wildcard. This is the only problem of the schema in version 1.0, and version 1.1 allows it. The large numbers in maxOccurs are no error.';
+		tests: #(
+			'MS-Particles2006-07-15/particlesZ033_g/particlesZ033_g/schema'
+		);
+		yourself
 ]
 
 { #category : 'explanations' }
+XSSuiteExplanation class >> emptiableGroupInRestriction [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'cos-content-act-restrict, emptiable content';
+		sentence: 'Every sequence of element information items which is ·locally valid· with respect to R is also ·locally valid· with respect to B.';
+		reason: 'The base allows nothing at all, because its group has minOccurs="0". It also allows the element a1 alone. The restriction allows these two contents and no other one, although its own element a1 is optional. So it is a restriction in version 1.1.';
+		tests: #(
+			'MS-Particles2006-07-15/particlesK006/particlesK006/schema'
+		);
+		yourself
+]
+
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> formOfMonths [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'gMonth (Datatypes, section 3.2.14.1)';
@@ -141,8 +320,23 @@ XSSuiteExplanation class >> formOfMonths [
 ]
 
 { #category : 'explanations' }
+XSSuiteExplanation class >> formOfMonths11 [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'gMonth (Datatypes, section 3.3.14)';
+		sentence: 'gMonthLexicalRep ::= ''--'' monthFrag timezoneFrag?';
+		reason: 'The document has the form --MM--. It was a mistake in the first edition of version 1.0.';
+		tests: #(
+			'MS-DataTypes2006-07-15/gMonth002_2061/gMonth002_2061.v/instance'
+			'MS-DataTypes2006-07-15/gMonth004_2063/gMonth004_2063.v/instance'
+		);
+		yourself
+]
+
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> identifiersWithOneParent [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'cvc-id.2 and ID/IDREF Table (section 3.15.5)';
@@ -156,8 +350,46 @@ XSSuiteExplanation class >> identifiersWithOneParent [
 ]
 
 { #category : 'explanations' }
+XSSuiteExplanation class >> lateHints [
+	<explanation: '1.0'>
+
+	^ self new
+		rule: 'schema locations in documents (section 4.3.2)';
+		sentence: 'However, it is an error if such an attribute occurs after the first appearance of an element or attribute information item within an element information item initially ·validated· whose [namespace name] it addresses.';
+		reason: 'The document names a schema for a namespace after the first element or attribute of that namespace. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.';
+		tests: #(
+			'MS-Additional2006-07-15/addB156/addB156.i/instance'
+			'MS-Additional2006-07-15/addB158/addB158.i/instance'
+			'MS-Additional2006-07-15/addB159/addB159.i/instance'
+			'MS-Additional2006-07-15/addB161/addB161.i/instance'
+			'MS-Additional2006-07-15/addB162/addB162.i/instance'
+			'MS-Additional2006-07-15/addB164/addB164.i/instance'
+			'MS-Additional2006-07-15/addB166/addB166.i/instance'
+		);
+		yourself
+]
+
+{ #category : 'explanations' }
+XSSuiteExplanation class >> lateHints11 [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'schema locations in documents (section 4.3.2)';
+		sentence: 'Although schema location attributes can occur on any element, and can be processed incrementally as discovered, their effect is essentially global to the ·assessment·.';
+		reason: 'The document names a schema for a namespace after the first element or attribute of that namespace. Version 1.0 calls this an error, but version 1.1 no longer has that sentence. The document is valid against all the schemas that it names. W3C queries these tests, see bug 4078.';
+		tests: #(
+			'MS-Additional2006-07-15/addB159/addB159.i/instance'
+			'MS-Additional2006-07-15/addB161/addB161.i/instance'
+			'MS-Additional2006-07-15/addB162/addB162.i/instance'
+			'MS-Additional2006-07-15/addB164/addB164.i/instance'
+			'MS-Additional2006-07-15/addB166/addB166.i/instance'
+		);
+		yourself
+]
+
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> laterVersionsOfXML [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'versions of XML (section 1.3)';
@@ -187,9 +419,9 @@ XSSuiteExplanation class >> laterVersionsOfXML [
 		yourself
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> lengthNextToMaxLength [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'length-minLength-maxLength.2.2 (Datatypes, section 4.3.1.4)';
@@ -203,8 +435,23 @@ XSSuiteExplanation class >> lengthNextToMaxLength [
 ]
 
 { #category : 'explanations' }
+XSSuiteExplanation class >> lengthNextToMaxLength11 [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'length-minLength-maxLength.2.2 (Datatypes, section 4.3.1.4)';
+		sentence: 'there is some type definition from which this one is derived by one or more restriction steps in which maxLength has the same {value} and length is not specified.';
+		reason: 'The type has length and maxLength, but no earlier type has maxLength without length. W3C queries this test, see bug 4681.';
+		tests: #(
+			'MS-Errata102006-07-15/errF001/errF001/schema'
+			'MS-Errata102006-07-15/errF001/errF001.i/instance'
+		);
+		yourself
+]
+
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> missingComponents [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'src-resolve.1';
@@ -231,8 +478,52 @@ XSSuiteExplanation class >> missingComponents [
 ]
 
 { #category : 'explanations' }
+XSSuiteExplanation class >> missingImport [
+	<explanation: '1.0'>
+
+	^ self new
+		rule: 'src-resolve.4';
+		sentence: 'The appropriate case among the following must be true:';
+		reason: 'A name in the schema refers to a namespace that the schema document does not import. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.';
+		tests: #(
+			'MS-Additional2006-07-15/addB191/addB191.v/instance'
+		);
+		yourself
+]
+
+{ #category : 'explanations' }
+XSSuiteExplanation class >> missingImport11 [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'src-resolve.4.2.2';
+		sentence: 'The ·actual value· of the namespace [attribute] of some <import> element information item contained in the <schema> element information item of that schema document.';
+		reason: 'A name in the schema refers to a namespace that the schema document does not import. The library refuses such a schema, so it gives no answer about the document. The suite calls the document invalid.';
+		tests: #(
+			'MS-Additional2006-07-15/addB191/addB191.v/instance'
+		);
+		yourself
+]
+
+{ #category : 'explanations' }
+XSSuiteExplanation class >> notationWithoutValues [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'enumeration-required-notation (Datatypes, section 3.3.19)';
+		sentence: 'only datatypes ·derived· from NOTATION by specifying a value for ·enumeration· can be used to validate literals.';
+		reason: 'The schema uses NOTATION without an enumeration, once as the member of a union and once as the type of an attribute. The rule is a constraint on schemas, so this library refuses the schema. The suite is of two minds: simple093 expects that a schema with such a union is invalid, and particlesZ007 that it is valid. In over027 the suite also expects an invalid schema, but it still asks for the answer to a document of it. See issue 12 of the suite.';
+		tests: #(
+			'MS-Particles2006-07-15/particlesZ007/particlesZ007/schema'
+			'MS-Particles2006-07-15/particlesZ007/particlesZ007.i/instance'
+			'Override/over027/over027.n01.xml/instance'
+		);
+		yourself
+]
+
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> prohibitedAttribute [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'cvc-complex-type.3.2.1';
@@ -245,8 +536,23 @@ XSSuiteExplanation class >> prohibitedAttribute [
 ]
 
 { #category : 'explanations' }
+XSSuiteExplanation class >> substitutesInRestriction [
+	<explanation: '1.1'>
+
+	^ self new
+		rule: 'cos-content-act-restrict.1';
+		sentence: 'Every sequence of element information items which is ·locally valid· with respect to R is also ·locally valid· with respect to B.';
+		reason: 'The base has the head of a substitution group, and the restriction has a member of that group. Version 1.0 compares the particles one by one. Version 1.1 compares the sequences of elements, and those of the restriction are all valid in the base. W3C queries these tests, see bugs 4146 and 4147.';
+		tests: #(
+			'MS-Element2006-07-15/elemZ026/elemZ026/schema'
+			'MS-Particles2006-07-15/particlesV020/particlesV020/schema'
+		);
+		yourself
+]
+
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> syntaxOfVersion11 [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'schema documents (section 5.1)';

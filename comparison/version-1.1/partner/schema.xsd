@@ -1,0 +1,14 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:order" targetNamespace="urn:order" elementFormDefault="qualified">
+  <!-- Elements of a partner at the end only. -->
+  <xs:element name="orders">
+    <xs:complexType><xs:sequence><xs:element name="order" type="order" maxOccurs="unbounded"/></xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:complexType name="order">
+    <xs:openContent mode="suffix"><xs:any namespace="##other" processContents="lax"/></xs:openContent>
+    <xs:sequence>
+      <xs:element name="customer" type="xs:token"/>
+      <xs:element name="item" type="xs:NMTOKEN" maxOccurs="3"/>
+      <xs:element name="paid" type="xs:boolean"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>

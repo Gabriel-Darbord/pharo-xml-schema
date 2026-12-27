@@ -48,6 +48,12 @@ XSContentModel >> start [
 	^ start
 ]
 
+{ #category : 'private' }
+XSContentModel >> stateClass [
+
+	^ XSContentState
+]
+
 { #category : 'accessing' }
 XSContentModel >> stateFor: aSetOfTerms [
 	"Answer the state for aSetOfTerms. It is kept when there is still room."
@@ -55,7 +61,7 @@ XSContentModel >> stateFor: aSetOfTerms [
 	^ mutex critical: [
 			  states at: aSetOfTerms ifAbsent: [
 					  | state |
-					  state := XSContentState for: aSetOfTerms in: self.
+					  state := self stateClass for: aSetOfTerms in: self.
 					  states size < self stateLimit ifTrue: [
 							  state beKept.
 							  states at: aSetOfTerms put: state ].

@@ -1,0 +1,10 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning">
+  <!-- An element with two heads, and parts for one version only. -->
+  <xs:element name="page"><xs:complexType><xs:sequence><xs:element ref="title"/><xs:element ref="block" minOccurs="0" maxOccurs="unbounded"/><xs:element name="index"><xs:complexType><xs:sequence><xs:element ref="title" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="title" type="xs:token"/>
+  <xs:element name="block" type="xs:string" abstract="true"/>
+  <xs:element name="heading" type="xs:token" substitutionGroup="title block"/>
+  <xs:element name="number" type="xs:token" substitutionGroup="block" vc:maxVersion="1.1"/>
+  <xs:element name="number" type="code" substitutionGroup="block" vc:minVersion="1.1"/>
+  <xs:simpleType name="code"><xs:restriction base="xs:string"><xs:pattern value="[A-Z][0-9]+"/></xs:restriction></xs:simpleType>
+</xs:schema>

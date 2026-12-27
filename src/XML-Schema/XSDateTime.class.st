@@ -216,10 +216,7 @@ XSDateTime >> nextDay [
 	day <= (self class daysInMonth: month year: self astronomicalYear) ifTrue: [ ^ self ].
 	day := 1.
 	month := month \\ 12 + 1.
-	month = 1 ifTrue: [
-			year := year = -1
-				        ifTrue: [ 1 ]
-				        ifFalse: [ year + 1 ] ]
+	month = 1 ifTrue: [ year := self yearAfter ]
 ]
 
 { #category : 'accessing' }
@@ -351,4 +348,13 @@ XSDateTime >> year [
 XSDateTime >> year: anInteger [
 
 	year := anInteger
+]
+
+{ #category : 'private' }
+XSDateTime >> yearAfter [
+	"There is no year 0 in version 1.0 of the standard."
+
+	^ year = -1
+		  ifTrue: [ 1 ]
+		  ifFalse: [ year + 1 ]
 ]

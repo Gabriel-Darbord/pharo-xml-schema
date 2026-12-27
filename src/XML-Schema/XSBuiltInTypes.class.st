@@ -50,7 +50,7 @@ XSBuiltInTypes class >> addNumberTypesTo: aDictionary [
 		in: aDictionary
 		with: {
 				digits.
-				(XSPatternFacet value: { (XSRegex on: '[\-+]?[0-9]+') }) }.
+				(XSPatternFacet value: { (self regexOn: '[\-+]?[0-9]+') }) }.
 	self integerRanges do: [ :each |
 			| base |
 			base := aDictionary at: each second.
@@ -64,10 +64,24 @@ XSBuiltInTypes class >> addNumberTypesTo: aDictionary [
 ]
 
 { #category : 'private' }
+XSBuiltInTypes class >> addPrimitiveTypesTo: aDictionary under: aSimpleType [
+
+	self primitives do: [ :each |
+			aDictionary at: each name put: (XSAtomicType new
+					 primitive: each;
+					 name: (XSName schema: each name);
+					 baseType: aSimpleType;
+					 facets: { (each name = 'string'
+							  ifTrue: [ XSWhiteSpaceFacet preserve ]
+							  ifFalse: [ XSWhiteSpaceFacet collapse beFixed ]) };
+					 yourself) ]
+]
+
+{ #category : 'private' }
 XSBuiltInTypes class >> addStringTypesTo: aDictionary [
 
 	| pattern |
-	pattern := [ :string | { (XSPatternFacet value: { (XSRegex on: string) }) } ].
+	pattern := [ :string | { (XSPatternFacet value: { (self regexOn: string) }) } ].
 	self
 		derive: 'normalizedString'
 		from: 'string'
@@ -104,6 +118,12 @@ XSBuiltInTypes class >> addStringTypesTo: aDictionary [
 				 from: 'NCName'
 				 in: aDictionary
 				 with: #(  )) identityKind: each ]
+]
+
+{ #category : 'private' }
+XSBuiltInTypes class >> anyNamespace [
+
+	^ XSNamespaceConstraint any
 ]
 
 { #category : 'types' }
@@ -219,11 +239,22 @@ XSBuiltInTypes class >> named: aString [
 	^ self types at: aString
 ]
 
+{ #category : 'private' }
+XSBuiltInTypes class >> newAnySimpleType [
+
+	^ XSAnySimpleType new
+		  name: (XSName schema: 'anySimpleType');
+		  facets: { XSWhiteSpaceFacet preserve };
+		  anyType: self anyType;
+		  yourself
+]
+
 { #category : 'initialization' }
 XSBuiltInTypes class >> newAnyType [
 
 	| type wildcard |
 	wildcard := XSWildcard new
+		            constraint: self anyNamespace;
 		            processContents: 'lax';
 		            yourself.
 	type := XSComplexType new.
@@ -240,22 +271,23 @@ XSBuiltInTypes class >> newAnyType [
 XSBuiltInTypes class >> primitiveTypes [
 
 	| result any |
-	any := XSAnySimpleType new
-		       name: (XSName schema: 'anySimpleType');
-		       facets: { XSWhiteSpaceFacet preserve };
-		       yourself.
+	any := self newAnySimpleType.
 	result := Dictionary new.
 	result at: 'anySimpleType' put: any.
-	XSPrimitive primitives do: [ :each |
-			result at: each name put: (XSAtomicType new
-					 primitive: each;
-					 name: (XSName schema: each name);
-					 baseType: any;
-					 facets: { (each name = 'string'
-							  ifTrue: [ XSWhiteSpaceFacet preserve ]
-							  ifFalse: [ XSWhiteSpaceFacet collapse beFixed ]) };
-					 yourself) ].
+	self addPrimitiveTypesTo: result under: any.
 	^ result
+]
+
+{ #category : 'private' }
+XSBuiltInTypes class >> primitives [
+
+	^ XSPrimitive primitives
+]
+
+{ #category : 'private' }
+XSBuiltInTypes class >> regexOn: aString [
+
+	^ XSRegex on: aString
 ]
 
 { #category : 'class initialization' }

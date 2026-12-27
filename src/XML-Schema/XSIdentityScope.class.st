@@ -35,7 +35,10 @@ XSIdentityScope >> enter: anAssessment [
 	"An element begins: my own one or one in it."
 
 	anAssessment == element ifFalse: [ names addLast: anAssessment name ].
-	anAssessment isSkipped ifFalse: [ tables do: [ :each | each enter: anAssessment names: names ] ]
+	tables do: [ :each |
+			anAssessment isSkipped
+				ifTrue: [ each skip: anAssessment ]
+				ifFalse: [ each enter: anAssessment names: names ] ]
 ]
 
 { #category : 'reading' }

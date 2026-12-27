@@ -16,9 +16,15 @@ Class {
 XSUnionType class >> of: aCollection [
 	"Answer the type for the values of the simple types of aCollection."
 
+	^ self of: aCollection under: XSBuiltInTypes anySimpleType
+]
+
+{ #category : 'instance creation' }
+XSUnionType class >> of: aCollection under: anySimpleType [
+
 	^ self new
 		  memberTypes: aCollection asArray;
-		  baseType: XSBuiltInTypes anySimpleType;
+		  baseType: anySimpleType;
 		  facets: #(  );
 		  yourself
 ]
@@ -26,13 +32,19 @@ XSUnionType class >> of: aCollection [
 { #category : 'accessing' }
 XSUnionType >> facetNames [
 
-	^ #( 'pattern' 'enumeration' )
+	^ #( 'pattern' 'enumeration' 'assertion' )
 ]
 
 { #category : 'testing' }
 XSUnionType >> hasID [
 
 	^ memberTypes anySatisfy: [ :each | each hasID ]
+]
+
+{ #category : 'testing' }
+XSUnionType >> holdsLists [
+
+	^ memberTypes anySatisfy: [ :each | each holdsLists ]
 ]
 
 { #category : 'testing' }
@@ -64,6 +76,11 @@ XSUnionType >> memberTypes: anArray [
 XSUnionType >> primitive [
 
 	^ nil
+]
+
+{ #category : 'accessing' }
+XSUnionType >> substitutableMembers [
+	^ memberTypes
 ]
 
 { #category : 'reading' }

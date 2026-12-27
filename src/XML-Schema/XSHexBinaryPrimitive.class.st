@@ -30,6 +30,12 @@ XSHexBinaryPrimitive >> sizeOf: aValue [
 	^ aValue size
 ]
 
+{ #category : 'expressions' }
+XSHexBinaryPrimitive >> stringOf: aValue [
+
+	^ aValue hex asUppercase
+]
+
 { #category : 'reading' }
 XSHexBinaryPrimitive >> valueFrom: aString in: aContext [
 

@@ -19,7 +19,8 @@ Class {
 		'isComplete',
 		'entities',
 		'scopes',
-		'elementBlock'
+		'elementBlock',
+		'retention'
 	],
 	#category : 'XML-Schema-Validation',
 	#package : 'XML-Schema',
@@ -178,7 +179,7 @@ XSValidator >> report [
 
 { #category : 'initialization' }
 XSValidator >> reset [
-	"Forget the last document."
+	"Forget the last document, also when it stopped in the middle."
 
 	current := nil.
 	counter := 0.
@@ -187,7 +188,15 @@ XSValidator >> reset [
 	references := OrderedCollection new.
 	entities := Set new.
 	scopes := OrderedCollection new.
-	isComplete := true
+	isComplete := true.
+	self retention end
+]
+
+{ #category : 'accessing' }
+XSValidator >> retention [
+	"What counts the content that is kept for assertions."
+
+	^ retention ifNil: [ retention := XSRetention new ]
 ]
 
 { #category : 'accessing' }
@@ -207,7 +216,7 @@ XSValidator >> startElement: anXSName attributes: anArray context: aContext line
 	"An element begins. anArray associates the names of its attributes with their values."
 
 	counter := counter + 1.
-	current := XSElementAssessment new
+	current := schema version elementAssessmentClass new
 		           setName: anXSName
 		           parent: current
 		           validator: self

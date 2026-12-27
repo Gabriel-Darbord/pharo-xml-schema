@@ -1,0 +1,31 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!-- Assertions over dates, sums, sequences and quantifiers. -->
+  <xs:element name="shipments">
+    <xs:complexType>
+      <xs:sequence><xs:element name="shipment" type="shipment" maxOccurs="unbounded"/></xs:sequence>
+      <xs:assert test="count(distinct-values(shipment/@number)) eq count(shipment)"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="shipment">
+    <xs:sequence>
+      <xs:element name="start" type="xs:date"/>
+      <xs:element name="end" type="xs:date"/>
+      <xs:element name="line" type="line" maxOccurs="unbounded"/>
+      <xs:element name="total" type="xs:decimal"/>
+    </xs:sequence>
+    <xs:attribute name="number" type="xs:positiveInteger" use="required"/>
+    <xs:attribute name="express" type="xs:boolean" default="false"/>
+    <xs:assert test="end gt start"/>
+    <xs:assert test="sum(for $l in line return $l/@price * $l/@count) = total"/>
+    <xs:assert test="if (string(@express) = ('true', '1')) then end - start le xs:dayTimeDuration('P3D') else true()"/>
+    <xs:assert test="every $l in line satisfies not($l is line[last()]) or string-length($l) gt 0"/>
+  </xs:complexType>
+  <xs:complexType name="line">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="price" type="xs:decimal" use="required"/>
+        <xs:attribute name="count" type="xs:int" default="1"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+</xs:schema>

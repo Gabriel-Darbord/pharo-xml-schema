@@ -1,0 +1,23 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!-- An alternative and an assertion see the attributes that an element inherits. -->
+  <xs:element name="report">
+    <xs:complexType>
+      <xs:sequence><xs:element name="part" type="part" maxOccurs="unbounded"/></xs:sequence>
+      <xs:attribute name="unit" type="xs:token" inheritable="true" use="required"/>
+      <xs:attribute name="day" type="xs:date"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="part">
+    <xs:sequence>
+      <xs:element name="size" type="xs:anyType" maxOccurs="3">
+        <xs:alternative test="@unit = 'text'" type="xs:NCName"/>
+        <xs:alternative test="@unit = 'metre'" type="metre"/>
+        <xs:alternative test="@unit" type="xs:integer"/>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="unit" type="xs:token" inheritable="true"/>
+  </xs:complexType>
+  <xs:complexType name="metre">
+    <xs:simpleContent><xs:extension base="xs:decimal"><xs:attribute name="round" type="xs:boolean" default="true"/></xs:extension></xs:simpleContent>
+  </xs:complexType>
+</xs:schema>

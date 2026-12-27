@@ -21,6 +21,12 @@ XSDecimalPrimitive >> facetNames [
 	^ #( 'totalDigits' 'fractionDigits' ) , self boundFacetNames
 ]
 
+{ #category : 'expressions' }
+XSDecimalPrimitive >> family [
+
+	^ 'number'
+]
+
 { #category : 'values' }
 XSDecimalPrimitive >> fractionDigitsOf: aValue [
 	"Answer the number of digits after the decimal point that aValue needs."
@@ -32,6 +38,80 @@ XSDecimalPrimitive >> fractionDigitsOf: aValue [
 			rest := rest * 10.
 			digits := digits + 1 ].
 	^ digits
+]
+
+{ #category : 'expressions' }
+XSDecimalPrimitive >> hasFiniteDecimals: aNumber [
+
+	| rest |
+	rest := aNumber asFraction denominator.
+	#( 2 5 ) do: [ :factor | [ rest \\ factor = 0 ] whileTrue: [ rest := rest // factor ] ].
+	^ rest = 1
+]
+
+{ #category : 'expressions' }
+XSDecimalPrimitive >> hasOrder [
+
+	^ true
+]
+
+{ #category : 'expressions' }
+XSDecimalPrimitive >> hasTruth [
+
+	^ true
+]
+
+{ #category : 'expressions' }
+XSDecimalPrimitive >> isNumeric [
+
+	^ true
+]
+
+{ #category : 'expressions' }
+XSDecimalPrimitive >> isTrue: aValue [
+
+	^ aValue isZero not
+]
+
+{ #category : 'expressions' }
+XSDecimalPrimitive >> orderOf: aValue with: anotherValue [
+
+	^ self compare: aValue with: anotherValue
+]
+
+{ #category : 'expressions' }
+XSDecimalPrimitive >> rank [
+	"An operation with two numbers takes the type with the greater rank."
+
+	^ 1
+]
+
+{ #category : 'expressions' }
+XSDecimalPrimitive >> rounded: aNumber [
+	"Answer the value of mine nearest to an exact number. When its decimals do not end, 20 of them are kept."
+
+	| scale |
+	aNumber isInteger ifTrue: [ ^ aNumber ].
+	scale := 10 raisedTo: 20.
+	^ (self hasFiniteDecimals: aNumber)
+		  ifTrue: [ aNumber ]
+		  ifFalse: [ (aNumber * scale) rounded / scale ]
+]
+
+{ #category : 'expressions' }
+XSDecimalPrimitive >> stringOf: aValue [
+	"Without zeros at the end, and without a decimal point for an integer."
+
+	| exact digits |
+	exact := aValue asFraction.
+	exact isInteger ifTrue: [ ^ exact printString ].
+	digits := self fractionDigitsOf: exact.
+	^ String streamContents: [ :stream |
+			  exact < 0 ifTrue: [ stream nextPut: $- ].
+			  stream
+				  print: exact abs truncated;
+				  nextPut: $.;
+				  nextPutAll: ((exact abs fractionPart * (10 raisedTo: digits)) asInteger printPaddedWith: $0 to: digits) ]
 ]
 
 { #category : 'values' }

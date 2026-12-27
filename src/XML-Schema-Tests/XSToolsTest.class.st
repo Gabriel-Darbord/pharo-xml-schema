@@ -167,6 +167,28 @@ XSToolsTest >> testInspectorTabs [
 ]
 
 { #category : 'tests' }
+XSToolsTest >> testItemsOfVersion11 [
+	"The page of a type shows its assertions and its open content, and that of an element its alternatives."
+
+	| schema |
+	schema := XSSchema
+		          fromString:
+		          '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="r" type="t"><xs:alternative test="@a" type="u"/></xs:element><xs:complexType name="t"><xs:openContent mode="suffix"><xs:any namespace="##other"/></xs:openContent><xs:sequence/><xs:attribute name="a"/></xs:complexType><xs:complexType name="u"><xs:complexContent><xs:extension base="t"><xs:assert test="@a > 1"/></xs:extension></xs:complexContent></xs:complexType></xs:schema>'
+		          version: '1.1'.
+	self
+		assert: ((schema elementNamed: 'r') inspectorItems collect: [ :each |
+					 {
+						 each kind.
+						 each typeLabel.
+						 each valueLabel } ])
+		equals: #( #( 'alternative' 'u' 'if @a' ) #( 'alternative' 't' 'otherwise' ) ).
+	self assert: ((schema typeNamed: 'u') inspectorItems last: 2) size equals: 2.
+	self assert: (schema typeNamed: 'u') inspectorItems last valueLabel equals: '@a > 1'.
+	self assert: (schema typeNamed: 't') inspectorItems last kind equals: 'open content'.
+	self assert: ((schema typeNamed: 't') inspectorItems last valueLabel beginsWith: 'suffix, ')
+]
+
+{ #category : 'tests' }
 XSToolsTest >> testTypeThatContainsItself [
 
 	| item |

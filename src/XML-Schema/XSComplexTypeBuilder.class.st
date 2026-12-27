@@ -9,6 +9,13 @@ Class {
 	#tag : 'Reading'
 }
 
+{ #category : 'building' }
+XSComplexTypeBuilder >> add: anAttributeGroup to: aGroup at: aNode [
+
+	anAttributeGroup uses do: [ :each | self addUse: each to: aGroup at: aNode ].
+	anAttributeGroup wildcard ifNotNil: [ :wildcard | self addWildcard: wildcard to: aGroup at: aNode ]
+]
+
 { #category : 'attributes' }
 XSComplexTypeBuilder >> addAttribute: aNode to: aGroup [
 
@@ -23,7 +30,7 @@ XSComplexTypeBuilder >> addAttributesOf: aNode to: aType [
 
 	| own uses base |
 	base := aType baseType.
-	own := self attributesFrom: aNode.
+	own := self typeAttributesFrom: aNode.
 	uses := base attributeUses copy.
 	aType derivation = 'extension'
 		ifTrue: [
@@ -65,10 +72,8 @@ XSComplexTypeBuilder >> addContentOf: aNode isMixed: aBoolean to: aType [
 { #category : 'attributes' }
 XSComplexTypeBuilder >> addGroup: aNode to: aGroup [
 
-	| group |
-	group := (builder componentNamed: (aNode at: 'ref') kind: 'attributeGroup' at: aNode) ifNil: [ ^ self ].
-	group uses do: [ :each | self addUse: each to: aGroup at: aNode ].
-	group wildcard ifNotNil: [ :wildcard | self addWildcard: wildcard to: aGroup at: aNode ]
+	(builder componentNamed: (aNode at: 'ref') kind: 'attributeGroup' at: aNode) ifNotNil: [ :group |
+		self add: group to: aGroup at: aNode ]
 ]
 
 { #category : 'simple content' }
@@ -82,7 +87,7 @@ XSComplexTypeBuilder >> addSimpleContent: aNode to: aType [
 				problem: 'src-ct.2'
 				reason: ('The definition of {1} cannot be the base of this simpleContent' format: { base label })
 				node: aNode.
-			^ aType simpleContent: XSBuiltInTypes string ].
+			^ aType simpleContent: builder builtInTypes string ].
 	aType simpleContent: (aNode localName = 'extension'
 			 ifTrue: [ base simpleContent ]
 			 ifFalse: [ self restrictedContentOf: base from: aNode ])
@@ -153,7 +158,7 @@ XSComplexTypeBuilder >> attributesFrom: aNode [
 { #category : 'attributes' }
 XSComplexTypeBuilder >> checkIdentifiersOf: aDictionary rule: aRule at: aNode [
 
-	(aDictionary values count: [ :each | each type isDerivedFromID ]) > 1 ifTrue: [
+	(builder forbidsManyIdentifiers and: [ (aDictionary values count: [ :each | each type isDerivedFromID ]) > 1 ]) ifTrue: [
 		builder problem: aRule reason: 'Two attributes have the type ID' node: aNode ]
 ]
 
@@ -162,14 +167,14 @@ XSComplexTypeBuilder >> derive: aType from: aNode [
 	"Set the base type of aType, with the attributes that come from it. aNode is the element restriction or extension."
 
 	aType derivation: aNode localName.
-	aType baseType: ((builder componentNamed: (aNode at: 'base') kind: 'type' at: aNode) ifNil: [ XSBuiltInTypes anyType ]).
+	aType baseType: ((builder componentNamed: (aNode at: 'base') kind: 'type' at: aNode) ifNil: [ builder builtInTypes anyType ]).
 	(aNode parent localName = 'complexContent' and: [ aType baseType isSimpleType ]) ifTrue: [
 			builder
 				problem: 'src-ct.1'
 				reason:
 				('The definition of {1} is no complex type, so it cannot be the base of a complexContent' format: { aType baseType label })
 				node: aNode.
-			aType baseType: XSBuiltInTypes anyType ].
+			aType baseType: builder builtInTypes anyType ].
 	self addAttributesOf: aNode to: aType
 ]
 
@@ -222,19 +227,32 @@ XSComplexTypeBuilder >> restrictedContentOf: aType from: aNode [
 ]
 
 { #category : 'building' }
+XSComplexTypeBuilder >> typeAttributesFrom: aNode [
+	"Answer a group with the attributes that a complex type gets from aNode."
+
+	^ self attributesFrom: aNode
+]
+
+{ #category : 'accessing' }
+XSComplexTypeBuilder >> typeClass [
+
+	^ XSComplexType
+]
+
+{ #category : 'building' }
 XSComplexTypeBuilder >> typeFrom: aNode named: anXSName [
 	"Answer the complex type that aNode, an element complexType, defines."
 
 	| type document |
 	document := aNode document.
-	type := XSComplexType new
+	type := self typeClass new
 		        name: anXSName;
 		        isAbstract: (aNode flagAt: 'abstract');
 		        block:
 			        (builder derivationsIn: (aNode at: 'block' ifAbsent: [ document blockDefault ]) from: #( 'extension' 'restriction' ));
 		        final:
 			        (builder derivationsIn: (aNode at: 'final' ifAbsent: [ document finalDefault ]) from: #( 'extension' 'restriction' ));
-		        baseType: XSBuiltInTypes anyType;
+		        baseType: builder builtInTypes anyType;
 		        yourself.
 	builder complexTypes add: type -> aNode.
 	(aNode childNamed: 'simpleContent') ifNotNil: [ :content |

@@ -25,6 +25,12 @@ XSGroupDefinition >> group: anObject [
 	group := anObject
 ]
 
+{ #category : 'testing' }
+XSGroupDefinition >> isModelGroupDefinition [
+
+	^ true
+]
+
 { #category : 'accessing' }
 XSGroupDefinition >> name [
 

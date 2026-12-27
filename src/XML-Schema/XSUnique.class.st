@@ -8,3 +8,10 @@ Class {
 	#package : 'XML-Schema',
 	#tag : 'Identity'
 }
+
+{ #category : 'accessing' }
+XSUnique >> elementName [
+	"The name of the element that defines me in a schema document."
+
+	^ 'unique'
+]

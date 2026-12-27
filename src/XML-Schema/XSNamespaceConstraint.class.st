@@ -19,6 +19,13 @@ Class {
 }
 
 { #category : 'instance creation' }
+XSNamespaceConstraint class >> allBut: aCollection [
+	"Answer the constraint that allows every namespace but those of aCollection."
+
+	^ self new setNamespaces: aCollection isComplement: true
+]
+
+{ #category : 'instance creation' }
 XSNamespaceConstraint class >> any [
 	"Answer the constraint that allows every namespace."
 
@@ -55,6 +62,19 @@ XSNamespaceConstraint >> allows: aString [
 	"Answer whether names of the namespace aString are allowed. The empty string stands for no namespace."
 
 	^ (namespaces includes: aString) ~= isComplement
+]
+
+{ #category : 'testing' }
+XSNamespaceConstraint >> allowsName: anXSName [
+
+	^ self allows: anXSName namespace
+]
+
+{ #category : 'accessing' }
+XSNamespaceConstraint >> disallowedNames [
+	"The names that I refuse although I allow their namespace."
+
+	^ #(  )
 ]
 
 { #category : 'comparing' }
@@ -97,6 +117,20 @@ XSNamespaceConstraint >> isSubsetOf: aConstraint [
 	aConstraint isAny ifTrue: [ ^ true ].
 	isComplement ifTrue: [ ^ self = aConstraint ].
 	^ namespaces allSatisfy: [ :each | aConstraint allows: each ]
+]
+
+{ #category : 'testing' }
+XSNamespaceConstraint >> isWithoutDefined [
+	"Answer whether I refuse all names that the schema declares."
+
+	^ false
+]
+
+{ #category : 'testing' }
+XSNamespaceConstraint >> isWithoutSiblings [
+	"Answer whether I refuse the names of the elements in my content model."
+
+	^ false
 ]
 
 { #category : 'accessing' }

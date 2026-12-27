@@ -30,6 +30,12 @@ XSAllState >> isComplete [
 	^ model isCompleteWith: seen
 ]
 
+{ #category : 'accessing' }
+XSAllState >> key [
+
+	^ seen
+]
+
 { #category : 'initialization' }
 XSAllState >> setModel: aModel seen: anInteger [
 

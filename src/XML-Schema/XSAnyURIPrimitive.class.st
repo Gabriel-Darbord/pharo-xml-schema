@@ -42,10 +42,51 @@ XSAnyURIPrimitive >> facetNames [
 	^ self sizeFacetNames
 ]
 
+{ #category : 'expressions' }
+XSAnyURIPrimitive >> family [
+
+	^ 'string'
+]
+
+{ #category : 'expressions' }
+XSAnyURIPrimitive >> hasOrder [
+
+	^ true
+]
+
+{ #category : 'expressions' }
+XSAnyURIPrimitive >> hasTruth [
+
+	^ true
+]
+
+{ #category : 'expressions' }
+XSAnyURIPrimitive >> isStringLike [
+
+	^ true
+]
+
+{ #category : 'expressions' }
+XSAnyURIPrimitive >> isTrue: aValue [
+
+	^ aValue isNotEmpty
+]
+
+{ #category : 'expressions' }
+XSAnyURIPrimitive >> orderOf: aValue with: anotherValue [
+
+	^ (XSPrimitive named: 'string') orderOf: aValue with: anotherValue
+]
+
 { #category : 'values' }
 XSAnyURIPrimitive >> sizeOf: aValue [
 
 	^ aValue size
+]
+
+{ #category : 'expressions' }
+XSAnyURIPrimitive >> stringOf: aValue [
+	^ aValue
 ]
 
 { #category : 'reading' }

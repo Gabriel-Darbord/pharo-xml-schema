@@ -28,7 +28,7 @@ XSSuiteResource >> setUp [
 
 	super setUp.
 	self environment: 'XSDTESTS' ifSet: [ :path |
-			run := XSSuiteRun on: (XSSuite in: path asFileReference).
+			run := XSSuiteRun on: (XSSuite in: path asFileReference version: self suiteVersion).
 			self environment: 'XSDTESTS_EVERY' ifSet: [ :number | run every: number asInteger ].
 			run run.
 			self environment: 'XSDTESTS_REPORT' ifSet: [ :report | (XSSuiteReport on: run) writeIn: report asFileReference ] ]
@@ -39,4 +39,10 @@ XSSuiteResource >> suiteRun [
 	"The run, or nil when the environment names no suite."
 
 	^ run
+]
+
+{ #category : 'accessing' }
+XSSuiteResource >> suiteVersion [
+
+	^ XSSuiteVersion v10
 ]

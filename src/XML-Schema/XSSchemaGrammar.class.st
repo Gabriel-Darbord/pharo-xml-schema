@@ -34,6 +34,18 @@ XSSchemaGrammar class >> reset [
 	default := nil
 ]
 
+{ #category : 'private' }
+XSSchemaGrammar >> builtInAttributes [
+
+	^ XSBuiltInAttributes
+]
+
+{ #category : 'private' }
+XSSchemaGrammar >> builtInTypes [
+
+	^ XSBuiltInTypes
+]
+
 { #category : 'checking' }
 XSSchemaGrammar >> check: aNode as: aString ifInvalid: aBlock [
 
@@ -86,7 +98,7 @@ XSSchemaGrammar >> checkAttributesOf: aNode with: aDefinition ifInvalid: aBlock 
 					value: aNode
 					value: 'cvc-complex-type.3.2.2'
 					value: ('The attribute {1} cannot have a prefix' format: { name localName }) ].
-			(XSBuiltInAttributes named: name) ifNotNil: [ :declaration |
+			(self builtInAttributes named: name) ifNotNil: [ :declaration |
 					self
 						checkValue: value
 						of: name
@@ -294,10 +306,11 @@ XSSchemaGrammar >> newNamespacesType [
 	"The type of the attribute namespace of a wildcard."
 
 	| special item |
-	special := [ :pattern | XSBuiltInTypes token restrictedWith: { (XSPatternFacet value: { (XSRegex on: pattern) }) } ].
+	special := [ :pattern | self builtInTypes token restrictedWith: { (XSPatternFacet value: { (self regexClass on: pattern) }) } ].
 	item := XSUnionType of: {
 			        (special value: '##targetNamespace|##local').
-			        ((XSBuiltInTypes named: 'anyURI') restrictedWith: { (XSPatternFacet value: { (XSRegex on: '([^#]|#[^#]).*|#?') }) }) }.
+			        ((self builtInTypes named: 'anyURI') restrictedWith:
+				         { (XSPatternFacet value: { (self regexClass on: '([^#]|#[^#]).*|#?') }) }) }.
 	^ XSUnionType of: {
 			  (special value: '##any|##other').
 			  (XSListType of: item) }
@@ -308,17 +321,23 @@ XSSchemaGrammar >> newTypes [
 	"The types of the attributes by the names that definitionTable uses. Most are built-in types, and some are given by a pattern."
 
 	| result |
-	result := XSBuiltInTypes types copy.
+	result := self builtInTypes types copy.
 	#( 'form' 'qualified|unqualified' 'use' 'optional|prohibited|required' 'process' 'lax|skip|strict' 'block' '#all|((extension|restriction|substitution)( (extension|restriction|substitution))*)?'
 	   'derivation' '#all|((extension|restriction)( (extension|restriction))*)?'
 	   'simpleFinal' '#all|((list|union|restriction)( (list|union|restriction))*)?'
 	   'fullFinal' '#all|((extension|restriction|list|union)( (extension|restriction|list|union))*)?'
 	   'max' 'unbounded|\+?[0-9]+|-0+' 'zeroOrOne' '\+?0*[01]|-0+' 'one' '\+?0*1' 'whiteSpaceValue' 'preserve|replace|collapse' )
 		pairsDo: [ :name :pattern |
-			result at: name put: (XSBuiltInTypes token restrictedWith: { (XSPatternFacet value: { (XSRegex on: pattern) }) }) ].
-	result at: 'QNames' put: (XSListType of: (XSBuiltInTypes named: 'QName')).
+			result at: name put: (self builtInTypes token restrictedWith: { (XSPatternFacet value: { (self regexClass on: pattern) }) }) ].
+	result at: 'QNames' put: (XSListType of: (self builtInTypes named: 'QName')).
 	result at: 'namespaces' put: self newNamespacesType.
 	^ result
+]
+
+{ #category : 'private' }
+XSSchemaGrammar >> regexClass [
+
+	^ XSRegex
 ]
 
 { #category : 'private' }

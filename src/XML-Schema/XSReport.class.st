@@ -17,18 +17,38 @@ Class {
 }
 
 { #category : 'testing' }
+XSReport >> isUndecided [
+	"Answer whether nobody knows if the document is valid: a limit was reached or something is not supported, and there is no error. Then isValid answers false too."
+
+	^ problems isNotEmpty and: [ problems allSatisfy: [ :each | each isOpen ] ]
+]
+
+{ #category : 'testing' }
 XSReport >> isValid [
 
 	^ problems isEmpty
+]
+
+{ #category : 'testing' }
+XSReport >> outcome [
+	"Answer 'valid', 'invalid' or 'undecided'."
+
+	self isValid ifTrue: [ ^ 'valid' ].
+	^ self isUndecided
+		  ifTrue: [ 'undecided' ]
+		  ifFalse: [ 'invalid' ]
 ]
 
 { #category : 'printing' }
 XSReport >> printOn: aStream [
 
 	super printOn: aStream.
-	aStream nextPut: $(.
-	problems ifEmpty: [ aStream nextPutAll: 'valid' ] ifNotEmpty: [
+	aStream
+		nextPut: $(;
+		nextPutAll: self outcome.
+	problems ifNotEmpty: [
 			aStream
+				nextPutAll: ', ';
 				print: problems size;
 				nextPutAll: (' problem' asPluralBasedOn: problems size) ].
 	aStream nextPut: $)

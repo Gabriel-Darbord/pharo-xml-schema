@@ -24,9 +24,10 @@ XSSimpleTypeBuilder >> boundFrom: aNode for: aType [
 				   value isNotNil and: [ known isNotNil and: [ known value value = value value ] ] ])
 				  ifTrue: [ value ]
 				  ifFalse: [
-						  builder
-							  problem: aNode localName , '-valid-restriction'
-							  reason: ('The value is none of the base type. {1}' format: { reason })
+						  self
+							  refuseValueFor: rule
+							  reason: reason
+							  as: aNode localName , '-valid-restriction'
 							  node: aNode.
 						  nil ] ]
 ]
@@ -36,9 +37,10 @@ XSSimpleTypeBuilder >> enumerationValueFrom: aNode for: aType [
 
 	| value |
 	value := aType typedValueFrom: (aNode literalAt: 'value') in: aNode context ifInvalid: [ :rule :reason |
-			         builder
-				         problem: 'enumeration-valid-restriction'
-				         reason: ('The value is none of the base type. {1}' format: { reason })
+			         self
+				         refuseValueFor: rule
+				         reason: reason
+				         as: 'enumeration-valid-restriction'
 				         node: aNode.
 			         ^ nil ].
 	value atomsDo: [ :each |
@@ -62,7 +64,7 @@ XSSimpleTypeBuilder >> facetNamed: aString from: aCollection for: aType [
 				problem: 'src-single-facet-value'
 				reason: ('The facet {1} can stand only once' format: { aString })
 				node: aCollection second ].
-	aString = 'whiteSpace' ifTrue: [ value := node at: 'value' ].
+	(#( 'whiteSpace' 'explicitTimezone' ) includes: aString) ifTrue: [ value := node at: 'value' ].
 	(#( 'length' 'minLength' 'maxLength' 'totalDigits' 'fractionDigits' ) includes: aString) ifTrue: [
 		value := (node at: 'value') asInteger ].
 	value ifNil: [ value := (self boundFrom: node for: aType) ifNil: [ ^ nil ] ].
@@ -88,25 +90,36 @@ XSSimpleTypeBuilder >> listFrom: aNode [
 
 	| item |
 	item := self typeAt: 'itemType' of: aNode rule: 'src-simple-type.3'.
-	(item isAnySimpleType or: [ item isList or: [ item isUnion and: [ item memberTypes anySatisfy: [ :each | each isList ] ] ] ])
-		ifTrue: [
-				builder
-					problem: 'cos-st-restricts.2.1'
-					reason: ('The definition of {1} gives no atomic values for a list' format: { item label })
-					node: aNode ].
+	(item isSpecial or: [ item holdsLists ]) ifTrue: [
+			builder
+				problem: 'cos-st-restricts.2.1'
+				reason: ('The definition of {1} gives no atomic values for a list' format: { item label })
+				node: aNode ].
 	(item final includes: 'list') ifTrue: [
 			builder
 				problem: 'cos-st-restricts.2.3.1.1'
 				reason: ('The definition of {1} forbids a list of it' format: { item label })
 				node: aNode ].
 	builder checkUseOf: item at: aNode.
-	^ XSListType of: item
+	^ XSListType of: item under: builder builtInTypes anySimpleType
+]
+
+{ #category : 'facets' }
+XSSimpleTypeBuilder >> refuseValueFor: aRule reason: aString as: anotherRule node: aNode [
+
+	builder
+		refuseValueFor: aRule
+		reason: ((XSProblem isOpenRule: aRule)
+				 ifTrue: [ aString ]
+				 ifFalse: [ 'The value is none of the base type. ' , aString ])
+		as: anotherRule
+		node: aNode
 ]
 
 { #category : 'facets' }
 XSSimpleTypeBuilder >> regexFrom: aNode [
 
-	^ [ XSRegex on: (aNode literalAt: 'value') ]
+	^ [ builder version regexClass on: (aNode literalAt: 'value') ]
 		  on: XSInvalidRegex
 		  do: [ :error |
 				  builder problem: 'pattern-value' reason: error messageText node: aNode.
@@ -138,10 +151,13 @@ XSSimpleTypeBuilder >> restrictionFrom: aNode [
 	| base count |
 	count := builder problems size.
 	base := self typeAt: 'base' of: aNode rule: 'src-simple-type.2'.
-	base isAnySimpleType ifTrue: [
+	base isSpecial ifTrue: [
 			count = builder problems size ifTrue: [
-				builder problem: 'cos-st-restricts.1.1' reason: 'A restriction needs another base type than anySimpleType' node: aNode ].
-			base := XSBuiltInTypes string ].
+					builder
+						problem: 'cos-st-restricts.1.1'
+						reason: ('A restriction needs another base type than {1}' format: { base name localName })
+						node: aNode ].
+			base := builder builtInTypes string ].
 	^ self restrict: base at: aNode with: (aNode contents reject: [ :each | each localName = 'simpleType' ])
 ]
 
@@ -159,7 +175,7 @@ XSSimpleTypeBuilder >> typeAt: aString of: aNode rule: aRule [
 							 aString })
 				node: aNode ].
 	(aNode has: aString) ifTrue: [ ^ builder simpleTypeNamed: (aNode at: aString) at: aNode ].
-	^ child ifNil: [ XSBuiltInTypes string ] ifNotNil: [ self typeFrom: child named: nil ]
+	^ child ifNil: [ builder builtInTypes string ] ifNotNil: [ self typeFrom: child named: nil ]
 ]
 
 { #category : 'building' }
@@ -184,7 +200,6 @@ XSSimpleTypeBuilder >> typeFrom: aNode named: anXSName [
 
 { #category : 'building' }
 XSSimpleTypeBuilder >> unionFrom: aNode [
-	"The members of a union in a union are taken instead of it, as the standard says."
 
 	| members |
 	members := ((aNode at: 'memberTypes' ifAbsent: [ '' ]) substrings collect: [ :each | builder simpleTypeNamed: each at: aNode ])
@@ -196,5 +211,12 @@ XSSimpleTypeBuilder >> unionFrom: aNode [
 						problem: 'cos-st-restricts.3.3.1.1'
 						reason: ('The definition of {1} forbids a union with it' format: { each label })
 						node: aNode ] ].
-	^ XSUnionType of: (members flatCollect: [ :each | each memberTypes ] as: Array)
+	^ self unionOf: members at: aNode
+]
+
+{ #category : 'building' }
+XSSimpleTypeBuilder >> unionOf: aCollection at: aNode [
+	"The members of a union in a union are taken instead of it, as version 1.0 says."
+
+	^ XSUnionType of: (aCollection flatCollect: [ :each | each memberTypes ] as: Array)
 ]

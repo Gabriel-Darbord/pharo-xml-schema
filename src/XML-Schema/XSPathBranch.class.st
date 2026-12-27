@@ -30,17 +30,9 @@ XSPathBranch class >> from: aString in: aContext rule: aRule [
 							              ifTrue: [ step allButFirst ]
 							              ifFalse: [ (step beginsWith: 'attribute::') ifTrue: [ step allButFirst: 11 ] ].
 						 attribute
-							 ifNotNil: [
-									 branch attribute: (XSNameTest
-											  from: attribute
-											  in: aContext
-											  rule: aRule) ]
+							 ifNotNil: [ branch attribute: (XSNameTest from: attribute in: aContext rule: aRule) ]
 							 ifNil: [
-									 step = '.' ifFalse: [
-											 stream nextPut: (XSNameTest
-													  from: (step withoutPrefix: 'child::')
-													  in: aContext
-													  rule: aRule) ] ] ] ]).
+							 step = '.' ifFalse: [ stream nextPut: (XSNameTest elementFrom: (step withoutPrefix: 'child::') in: aContext rule: aRule) ] ] ] ]).
 	^ branch
 ]
 

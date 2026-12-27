@@ -11,14 +11,31 @@ Class {
 		'isAbstract',
 		'block',
 		'final',
-		'head',
 		'substitutes',
-		'identityConstraints'
+		'identityConstraints',
+		'heads',
+		'typeTable'
 	],
 	#category : 'XML-Schema-Components',
 	#package : 'XML-Schema',
 	#tag : 'Components'
 }
+
+{ #category : 'accessing' }
+XSElementDeclaration >> allHeads [
+	"My heads, their heads, and so on."
+
+	| result waiting |
+	result := IdentitySet new.
+	waiting := OrderedCollection withAll: heads.
+	[ waiting isEmpty ] whileFalse: [
+			| next |
+			next := waiting removeFirst.
+			(result includes: next) ifFalse: [
+					result add: next.
+					waiting addAll: next heads ] ].
+	^ result
+]
 
 { #category : 'testing' }
 XSElementDeclaration >> allows: anXSName [
@@ -76,16 +93,33 @@ XSElementDeclaration >> final: anObject [
 	final := anObject
 ]
 
-{ #category : 'accessing' }
-XSElementDeclaration >> head [
+{ #category : 'testing' }
+XSElementDeclaration >> hasSameAlternativesAs: anElement [
+	"Answer whether both choose the type of an element in the same way."
 
-	^ head
+	^ typeTable isNil
+		  ifTrue: [ anElement typeTable isNil ]
+		  ifFalse: [ typeTable isEquivalentTo: anElement typeTable ]
 ]
 
 { #category : 'accessing' }
-XSElementDeclaration >> head: anObject [
+XSElementDeclaration >> head [
+	"The first element of heads, or nil."
 
-	head := anObject
+	^ heads ifEmpty: [ nil ] ifNotEmpty: [ heads first ]
+]
+
+{ #category : 'accessing' }
+XSElementDeclaration >> heads [
+	"The elements that I can stand for, as the attribute substitutionGroup names them. Version 1.0 allows only one."
+
+	^ heads
+]
+
+{ #category : 'accessing' }
+XSElementDeclaration >> heads: anArray [
+
+	heads := anArray
 ]
 
 { #category : 'accessing' }
@@ -108,6 +142,7 @@ XSElementDeclaration >> initialize [
 	isAbstract := false.
 	block := #(  ).
 	final := #(  ).
+	heads := #(  ).
 	substitutes := Dictionary new.
 	identityConstraints := #(  )
 ]
@@ -146,10 +181,9 @@ XSElementDeclaration >> isNillable: anObject [
 XSElementDeclaration >> isSubstitutableFor: anElement [
 	"The rule cos-equiv-derived-ok-rec: answer whether I belong to the substitution group of anElement, with the ways of derivation that are blocked there."
 
-	| next blocked |
+	| blocked |
 	(anElement block includes: 'substitution') ifTrue: [ ^ false ].
-	next := head.
-	[ next == anElement ] whileFalse: [ next := (next ifNil: [ ^ false ]) head ].
+	(self allHeads includes: anElement) ifFalse: [ ^ false ].
 	blocked := type blocksUpTo: anElement type.
 	blocked addAll: anElement block.
 	^ (type derivationsUpTo: anElement type) noneSatisfy: [ :each | blocked includes: each ]
@@ -202,6 +236,19 @@ XSElementDeclaration >> totalMax [
 XSElementDeclaration >> totalMin [
 
 	^ 1
+]
+
+{ #category : 'accessing' }
+XSElementDeclaration >> typeTable [
+	"What chooses my type by the attributes of an element, or nil. Only version 1.1 has it."
+
+	^ typeTable
+]
+
+{ #category : 'accessing' }
+XSElementDeclaration >> typeTable: aTypeTable [
+
+	typeTable := aTypeTable
 ]
 
 { #category : 'converting' }

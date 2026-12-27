@@ -13,7 +13,8 @@ Class {
 		'isChameleon',
 		'imports',
 		'included',
-		'normalizedUri'
+		'normalizedUri',
+		'overrides'
 	],
 	#category : 'XML-Schema-Reading',
 	#package : 'XML-Schema',
@@ -43,9 +44,30 @@ XSSchemaDocument >> closure [
 ]
 
 { #category : 'accessing' }
+XSSchemaDocument >> defaultAttributes [
+
+	^ root at: 'defaultAttributes'
+]
+
+{ #category : 'accessing' }
+XSSchemaDocument >> defaultOpenContent [
+	"The element that gives an open content to the complex types without one of their own, or nil."
+
+	^ root childNamed: 'defaultOpenContent'
+]
+
+{ #category : 'accessing' }
 XSSchemaDocument >> finalDefault [
 
 	^ root at: 'finalDefault' ifAbsent: [ '' ]
+]
+
+{ #category : 'testing' }
+XSSchemaDocument >> hasSameOverridesAs: aDictionary [
+
+	^ overrides size = aDictionary size and: [
+			  overrides keys allSatisfy: [ :each |
+				  (aDictionary at: each ifAbsent: [ nil ]) ifNil: [ false ] ifNotNil: [ :node | node isSameAs: (overrides at: each) ] ] ]
 ]
 
 { #category : 'accessing' }
@@ -65,6 +87,7 @@ XSSchemaDocument >> initialize [
 
 	super initialize.
 	isChameleon := false.
+	overrides := Dictionary new.
 	imports := Set new.
 	included := OrderedCollection new
 ]
@@ -94,6 +117,19 @@ XSSchemaDocument >> isChameleon: anObject [
 XSSchemaDocument >> nameFor: aString [
 
 	^ XSName namespace: targetNamespace localName: aString
+]
+
+{ #category : 'accessing' }
+XSSchemaDocument >> overrides [
+	"The elements that replace definitions of mine and of the documents that I include, by their kinds and names. An override in another document gives them to me."
+
+	^ overrides
+]
+
+{ #category : 'accessing' }
+XSSchemaDocument >> overrides: aDictionary [
+
+	overrides := aDictionary
 ]
 
 { #category : 'printing' }

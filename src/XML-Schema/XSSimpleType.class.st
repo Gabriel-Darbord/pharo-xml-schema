@@ -13,7 +13,8 @@ Class {
 		'facets',
 		'whiteSpace',
 		'patterns',
-		'valueFacets'
+		'valueFacets',
+		'assertions'
 	],
 	#category : 'XML-Schema-Components',
 	#package : 'XML-Schema',
@@ -25,6 +26,13 @@ XSSimpleType >> accepts: aString [
 
 	self typedValueFrom: aString in: nil ifInvalid: [ :rule :reason | ^ false ].
 	^ true
+]
+
+{ #category : 'accessing' }
+XSSimpleType >> assertionFacets [
+	"The assertions of all steps, the first step first. A value has to satisfy each of them."
+
+	^ assertions
 ]
 
 { #category : 'accessing' }
@@ -68,6 +76,7 @@ XSSimpleType >> checkFacetsOf: aSimpleValue ifInvalid: aBlock [
 	patterns do: [ :each | (each accepts: aSimpleValue) ifFalse: [ ^ aBlock value: each rule value: (each reasonFor: aSimpleValue) ] ].
 	valueFacets do: [ :each |
 		(each accepts: aSimpleValue) ifFalse: [ ^ aBlock value: each rule value: (each reasonFor: aSimpleValue) ] ].
+	assertions do: [ :each | each check: aSimpleValue ifInvalid: [ :rule :reason | ^ aBlock value: rule value: reason ] ].
 	^ aSimpleValue
 ]
 
@@ -123,6 +132,20 @@ XSSimpleType >> hasID [
 ]
 
 { #category : 'accessing' }
+XSSimpleType >> hasNoFacets [
+	"Answer whether every value of my variety is allowed, also in the types from which I derive."
+
+	^ patterns isEmpty and: [ valueFacets isEmpty and: [ assertions isEmpty ] ]
+]
+
+{ #category : 'testing' }
+XSSimpleType >> holdsLists [
+	"Answer whether a value of mine can be a list."
+
+	^ self isList
+]
+
+{ #category : 'accessing' }
 XSSimpleType >> identityKind [
 	"One of ID, IDREF and ENTITY when my values have a meaning for the whole document, and nil otherwise."
 
@@ -138,6 +161,13 @@ XSSimpleType >> initialize [
 
 { #category : 'testing' }
 XSSimpleType >> isAbstract [
+
+	^ false
+]
+
+{ #category : 'testing' }
+XSSimpleType >> isAnyAtomicType [
+	"Answer whether I am the type from which all primitive types derive in version 1.1."
 
 	^ false
 ]
@@ -170,6 +200,13 @@ XSSimpleType >> isList [
 XSSimpleType >> isSimpleType [
 
 	^ true
+]
+
+{ #category : 'testing' }
+XSSimpleType >> isSpecial [
+	"Answer whether I am one of the types that hold the values of all others, such as anySimpleType. No type can be made from them."
+
+	^ self isAnySimpleType or: [ self isAnyAtomicType ]
 ]
 
 { #category : 'testing' }
@@ -271,13 +308,17 @@ XSSimpleType >> typedValueFrom: aString in: aContext ifInvalid: aBlock [
 
 { #category : 'private' }
 XSSimpleType >> updateCaches [
-	"Collect the facets that count for me. The size comes before the enumeration, since it explains more."
+	"Collect the facets that count for me. The size comes before the enumeration, since it explains more. The assertions come last, since they need the most work."
 
 	whiteSpace := self facetNamed: 'whiteSpace'.
 	patterns := baseType ifNil: [ #(  ) ] ifNotNil: [ baseType patterns ].
 	facets at: 'pattern' ifPresent: [ :own | patterns := patterns copyWith: own ].
 	valueFacets := #( 'length' 'minLength' 'maxLength' 'totalDigits' 'fractionDigits' 'minInclusive' 'minExclusive' 'maxInclusive'
-	                  'maxExclusive' 'enumeration' ) collect: [ :each | self facetNamed: each ] thenReject: [ :each | each isNil ]
+	                  'maxExclusive' 'explicitTimezone' 'enumeration' )
+		               collect: [ :each | self facetNamed: each ]
+		               thenReject: [ :each | each isNil ].
+	assertions := baseType ifNil: [ #(  ) ] ifNotNil: [ baseType assertionFacets ].
+	facets at: 'assertion' ifPresent: [ :own | assertions := assertions copyWith: own ]
 ]
 
 { #category : 'accessing' }

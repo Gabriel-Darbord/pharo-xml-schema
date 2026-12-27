@@ -1,16 +1,17 @@
 "
 I read the description of the tests of W3C for XML Schema, https://github.com/w3c/xsdtests. I know a checkout of them, and answer the tests of its file suite.xml as instances of XSSuiteCase.
-
+The suite holds the tests of two versions of the standard, and one test can have another answer for each. So I always read it for one version, see XSSuiteVersion.
 The tests are not part of this repository. docs/conformance.md says which commit to fetch.
-
-	(XSSuite in: 'xsdtests' asFileReference) cases size
+	(XSSuite in: 'xsdtests' asFileReference version: XSSuiteVersion v11) cases size
 "
 Class {
 	#name : 'XSSuite',
 	#superclass : 'Object',
 	#instVars : [
 		'directory',
-		'cases'
+		'cases',
+		'version',
+		'earlierAnswers'
 	],
 	#category : 'XML-Schema-Suite-Running',
 	#package : 'XML-Schema-Suite',
@@ -18,11 +19,12 @@ Class {
 }
 
 { #category : 'instance creation' }
-XSSuite class >> in: aFileReference [
+XSSuite class >> in: aFileReference version: aSuiteVersion [
 	"aFileReference is a checkout of https://github.com/w3c/xsdtests."
 
 	^ self new
 		  directory: aFileReference;
+		  version: aSuiteVersion;
 		  yourself
 ]
 
@@ -30,6 +32,7 @@ XSSuite class >> in: aFileReference [
 XSSuite >> caseFor: aNode of: aGroup of: aSet in: aFolder [
 
 	^ XSSuiteCase new
+		  version: version;
 		  set: (aSet at: 'name');
 		  contributor: (aSet at: 'contributor');
 		  group: (aGroup at: 'name');
@@ -40,7 +43,7 @@ XSSuite >> caseFor: aNode of: aGroup of: aSet in: aFolder [
 		  expected: (({
 				    aSet.
 				    aGroup.
-				    aNode } allSatisfy: [ :each | self holds: each ]) ifTrue: [ self expectedOf: aNode ]);
+				    aNode } allSatisfy: [ :each | version holds: each ]) ifTrue: [ self expectedOf: aNode ]);
 		  yourself
 ]
 
@@ -49,6 +52,20 @@ XSSuite >> cases [
 	"All tests, in the order of the suite."
 
 	^ cases ifNil: [ cases := self readCases ]
+]
+
+{ #category : 'accessing' }
+XSSuite >> changedCases [
+	"The tests that count for both versions, with another answer for each."
+
+	^ self countedCases select: [ :each | (self earlierAnswers at: each key ifAbsent: [ each expected ]) ~= each expected ]
+]
+
+{ #category : 'accessing' }
+XSSuite >> countedCases [
+	"The tests that have to give the expected answer."
+
+	^ self cases reject: [ :each | each isApart ]
 ]
 
 { #category : 'accessing' }
@@ -72,27 +89,58 @@ XSSuite >> documentsOf: aNode in: aFolder [
 		  thenCollect: [ :each | XSUri resolve: (self linkOf: each) against: aFolder , '/' ]
 ]
 
+{ #category : 'accessing' }
+XSSuite >> earlierAnswers [
+	"The expected answers of the version before mine, by the names of the tests that count there. Empty when there is no version before mine."
+
+	^ earlierAnswers ifNil: [
+			  earlierAnswers := Dictionary new.
+			  version earlier ifNotNil: [ :earlier |
+				  (self class in: directory version: earlier) countedCases do: [ :each | earlierAnswers at: each key put: each expected ] ].
+			  earlierAnswers ]
+]
+
 { #category : 'private' }
 XSSuite >> expectedOf: aNode [
-	"Answer the expected validity for version 1.0, or nil. An answer for a named version comes before one for all."
+	"Answer the expected validity for my version, or nil. An answer for a named version comes before one for all."
 
 	| answers |
-	answers := (aNode childrenNamed: 'expected') select: [ :each | self holds: each ].
+	answers := (aNode childrenNamed: 'expected') select: [ :each | version holds: each ].
 	answers ifEmpty: [ ^ nil ].
 	^ (answers detect: [ :each | each has: 'version' ] ifNone: [ answers first ]) at: 'validity'
 ]
 
-{ #category : 'private' }
-XSSuite >> holds: aNode [
-	"Answer whether aNode is for version 1.0. The attribute lists the versions; a processor that has one of them runs the test."
+{ #category : 'accessing' }
+XSSuite >> fingerprint [
+	"The SHA-256 of the names and answers of all tests that count, one in a line. It changes when a test comes, goes, or has another answer."
 
-	^ (aNode at: 'version' ifAbsent: [ ^ true ]) substrings anySatisfy: [ :each | self versions includes: each ]
+	^ (SHA256 hashMessage: (String streamContents: [ :stream |
+				    self countedCases do: [ :each |
+						    (stream << each key << ' ')
+							    << each expected;
+							    lf ] ]) utf8Encoded) hex
+]
+
+{ #category : 'accessing' }
+XSSuite >> goneCases [
+	"The names of the tests that count only for the version before mine."
+
+	| known |
+	known := self countedCases collect: [ :each | each key ] as: Set.
+	^ (self earlierAnswers keys reject: [ :each | known includes: each ]) sorted
 ]
 
 { #category : 'private' }
 XSSuite >> linkOf: aNode [
 
 	^ aNode foreignAttributes at: (XSName namespace: 'http://www.w3.org/1999/xlink' localName: 'href')
+]
+
+{ #category : 'accessing' }
+XSSuite >> newCases [
+	"The tests that count for my version and not for the one before it."
+
+	^ self countedCases reject: [ :each | self earlierAnswers includesKey: each key ]
 ]
 
 { #category : 'reading' }
@@ -148,8 +196,13 @@ XSSuite >> rootOf: aString [
 ]
 
 { #category : 'accessing' }
-XSSuite >> versions [
-	"What this library supports, in the words of the suite."
+XSSuite >> version [
 
-	^ #( '1.0' 'Unicode_4.0.0' )
+	^ version
+]
+
+{ #category : 'initialization' }
+XSSuite >> version: aSuiteVersion [
+
+	version := aSuiteVersion
 ]

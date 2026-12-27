@@ -67,7 +67,7 @@ XSPrimitive class >> primitives [
 { #category : 'accessing' }
 XSPrimitive >> boundFacetNames [
 
-	^ #( 'pattern' 'enumeration' 'whiteSpace' 'maxInclusive' 'maxExclusive' 'minInclusive' 'minExclusive' )
+	^ #( 'pattern' 'enumeration' 'whiteSpace' 'maxInclusive' 'maxExclusive' 'minInclusive' 'minExclusive' 'assertion' )
 ]
 
 { #category : 'values' }
@@ -84,6 +84,46 @@ XSPrimitive >> facetNames [
 	self subclassResponsibility
 ]
 
+{ #category : 'expressions' }
+XSPrimitive >> family [
+	"The kinds of values that an expression can compare with each other have the same family."
+
+	^ name
+]
+
+{ #category : 'expressions' }
+XSPrimitive >> hasOrder [
+	"Answer whether an expression can ask which one of two values of mine is less."
+
+	^ false
+]
+
+{ #category : 'expressions' }
+XSPrimitive >> hasTruth [
+	"Answer whether a value of mine alone can be a condition."
+
+	^ false
+]
+
+{ #category : 'expressions' }
+XSPrimitive >> isNumeric [
+
+	^ false
+]
+
+{ #category : 'expressions' }
+XSPrimitive >> isStringLike [
+
+	^ false
+]
+
+{ #category : 'expressions' }
+XSPrimitive >> isTrue: aValue [
+	"Answer the value of aValue as a condition."
+
+	^ self subclassResponsibility
+]
+
 { #category : 'values' }
 XSPrimitive >> keyFor: aValue [
 	"Answer an object that equals the key of another one of my values exactly when the standard calls the two values equal."
@@ -96,6 +136,15 @@ XSPrimitive >> name [
 	"The local name of my type."
 
 	^ name
+]
+
+{ #category : 'expressions' }
+XSPrimitive >> orderOf: aValue with: anotherValue [
+	"Answer -1, 0 or 1 for the comparisons of an expression. Answer nil for NaN, which is not even equal to itself. Values without an order can still be equal."
+
+	^ aValue = anotherValue
+		  ifTrue: [ 0 ]
+		  ifFalse: [ 1 ]
 ]
 
 { #category : 'printing' }
@@ -117,7 +166,7 @@ XSPrimitive >> setName: aString [
 { #category : 'accessing' }
 XSPrimitive >> sizeFacetNames [
 
-	^ #( 'length' 'minLength' 'maxLength' 'pattern' 'enumeration' 'whiteSpace' )
+	^ #( 'length' 'minLength' 'maxLength' 'pattern' 'enumeration' 'whiteSpace' 'assertion' )
 ]
 
 { #category : 'values' }
@@ -125,6 +174,13 @@ XSPrimitive >> sizeOf: aValue [
 	"Answer the length of a value for the facets length, minLength and maxLength. Answer nil when they accept every value."
 
 	^ nil
+]
+
+{ #category : 'expressions' }
+XSPrimitive >> stringOf: aValue [
+	"Answer the form that the standard for XPath gives a value of mine when it becomes a string."
+
+	^ aValue printString
 ]
 
 { #category : 'reading' }

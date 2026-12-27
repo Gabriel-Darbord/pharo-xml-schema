@@ -15,7 +15,13 @@ Class {
 { #category : 'accessing' }
 XSQNamePrimitive class >> regex [
 
-	^ regex ifNil: [ regex := XSRegex on: '[\i-[:]][\c-[:]]*(:[\i-[:]][\c-[:]]*)?' ]
+	^ regex ifNil: [ regex := self regexClass on: '[\i-[:]][\c-[:]]*(:[\i-[:]][\c-[:]]*)?' ]
+]
+
+{ #category : 'private' }
+XSQNamePrimitive class >> regexClass [
+
+	^ XSRegex
 ]
 
 { #category : 'accessing' }

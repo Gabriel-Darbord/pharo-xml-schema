@@ -18,7 +18,7 @@ Class {
 { #category : 'testing' }
 XSWildcard >> allows: anXSName [
 
-	^ constraint allows: anXSName namespace
+	^ constraint allowsName: anXSName
 ]
 
 { #category : 'accessing' }
@@ -144,5 +144,15 @@ XSWildcard >> unionWith: aWildcard [
 
 	^ self copy
 		  constraint: (constraint unionWith: aWildcard constraint);
+		  yourself
+]
+
+{ #category : 'converting' }
+XSWildcard >> withSiblings: aSet [
+	"Answer a wildcard for a content model whose elements have the names of aSet."
+
+	constraint isWithoutSiblings ifFalse: [ ^ self ].
+	^ self copy
+		  constraint: (constraint resolvedWithSiblings: aSet);
 		  yourself
 ]

@@ -9,7 +9,8 @@ Class {
 	#name : 'XSNamespaceContext',
 	#superclass : 'Object',
 	#instVars : [
-		'namespaces'
+		'namespaces',
+		'elementNamespace'
 	],
 	#category : 'XML-Schema-Datatypes',
 	#package : 'XML-Schema',
@@ -21,6 +22,13 @@ XSNamespaceContext class >> withAll: aDictionary [
 	"Answer a context with the namespaces of aDictionary by their prefixes."
 
 	^ self new setNamespaces: aDictionary
+]
+
+{ #category : 'accessing' }
+XSNamespaceContext >> elementNamespace [
+	"The namespace that names of elements without a prefix have in an XPath expression. This is none, unless a schema of version 1.1 says something else."
+
+	^ elementNamespace ifNil: [ '' ]
 ]
 
 { #category : 'operations' }
@@ -63,8 +71,21 @@ XSNamespaceContext >> resolve: aString [
 		  XSName namespace: namespace localName: (aString allButFirst: index) ]
 ]
 
+{ #category : 'private' }
+XSNamespaceContext >> setElementNamespace: aString [
+
+	elementNamespace := aString
+]
+
 { #category : 'initialization' }
 XSNamespaceContext >> setNamespaces: aDictionary [
 
 	namespaces := aDictionary
+]
+
+{ #category : 'accessing' }
+XSNamespaceContext >> withElementNamespace: aString [
+	"Answer a copy of me for XPath expressions, see elementNamespace."
+
+	^ self copy setElementNamespace: aString
 ]

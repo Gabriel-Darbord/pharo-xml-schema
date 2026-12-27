@@ -14,6 +14,12 @@ Class {
 	#tag : 'Components'
 }
 
+{ #category : 'private' }
+XSBuiltInAttributes class >> builtInTypes [
+
+	^ XSBuiltInTypes
+]
+
 { #category : 'testing' }
 XSBuiltInAttributes class >> isInstanceAttribute: anXSName [
 	"Answer whether this is one of the four attributes that every element may have, such as xsi:type."
@@ -39,18 +45,25 @@ XSBuiltInAttributes class >> newAttributes [
 				        type: type;
 				        isGlobal: true;
 				        yourself) ].
-	add value: (XSName instance: 'type') value: (XSBuiltInTypes named: 'QName').
-	add value: (XSName instance: 'nil') value: XSBuiltInTypes boolean.
-	add value: (XSName instance: 'schemaLocation') value: (XSListType of: (XSBuiltInTypes named: 'anyURI')).
-	add value: (XSName instance: 'noNamespaceSchemaLocation') value: (XSBuiltInTypes named: 'anyURI').
-	space := (XSBuiltInTypes named: 'NCName') restrictedWith: { (XSPatternFacet value: { (XSRegex on: 'default|preserve') }) }.
+	add value: (XSName instance: 'type') value: (self builtInTypes named: 'QName').
+	add value: (XSName instance: 'nil') value: self builtInTypes boolean.
+	add value: (XSName instance: 'schemaLocation') value: (XSListType of: (self builtInTypes named: 'anyURI')).
+	add value: (XSName instance: 'noNamespaceSchemaLocation') value: (self builtInTypes named: 'anyURI').
+	space := (self builtInTypes named: 'NCName') restrictedWith:
+		         { (XSPatternFacet value: { (self regexClass on: 'default|preserve') }) }.
 	{
-		('lang' -> (XSBuiltInTypes named: 'language')).
+		('lang' -> (self builtInTypes named: 'language')).
 		('space' -> space).
-		('base' -> (XSBuiltInTypes named: 'anyURI')).
-		('id' -> (XSBuiltInTypes named: 'ID')) } do: [ :each |
+		('base' -> (self builtInTypes named: 'anyURI')).
+		('id' -> (self builtInTypes named: 'ID')) } do: [ :each |
 		add value: (XSName namespace: XSName xmlNamespace localName: each key) value: each value ].
 	^ result
+]
+
+{ #category : 'private' }
+XSBuiltInAttributes class >> regexClass [
+
+	^ XSRegex
 ]
 
 { #category : 'class initialization' }

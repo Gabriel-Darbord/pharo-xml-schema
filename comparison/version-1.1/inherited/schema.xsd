@@ -1,0 +1,22 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!-- A derived type has the assertions of its base types and its own ones. -->
+  <xs:element name="ranges">
+    <xs:complexType><xs:sequence><xs:element name="range" type="range" maxOccurs="unbounded"/></xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:complexType name="range">
+    <xs:sequence><xs:element name="low" type="xs:int"/><xs:element name="high" type="xs:int"/></xs:sequence>
+    <xs:assert test="low le high"/>
+  </xs:complexType>
+  <xs:complexType name="steppedRange">
+    <xs:complexContent><xs:extension base="range">
+      <xs:sequence><xs:element name="step" type="xs:positiveInteger"/></xs:sequence>
+      <xs:assert test="(high - low) mod step eq 0"/>
+    </xs:extension></xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="smallRange">
+    <xs:complexContent><xs:restriction base="steppedRange">
+      <xs:sequence><xs:element name="low" type="xs:short"/><xs:element name="high" type="xs:short"/><xs:element name="step" type="xs:positiveInteger"/></xs:sequence>
+      <xs:assert test="step lt 10"/>
+    </xs:restriction></xs:complexContent>
+  </xs:complexType>
+</xs:schema>
