@@ -3,7 +3,7 @@ I explain why some tests of the suite get another answer here than the suite exp
 
 My class has one method for each explanation. I name each test with its key, see XSSuiteCase, so that a new difference in the same group is not hidden.
 
-	XSSuiteExplanation all
+	XSSuiteExplanation allFor: '1.0'
 "
 Class {
 	#name : 'XSSuiteExplanation',
@@ -19,9 +19,9 @@ Class {
 	#tag : 'Running'
 }
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> addresses [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'anyURI (Datatypes, section 3.2.17)';
@@ -35,17 +35,17 @@ XSSuiteExplanation class >> addresses [
 ]
 
 { #category : 'accessing' }
-XSSuiteExplanation class >> all [
-	"Answer the explanations of all my methods with the pragma explanation, by their names."
+XSSuiteExplanation class >> allFor: aString [
+	"Answer the explanations for a version of the standard, by the names of their methods. The argument of the pragma explanation: is the version."
 
 	| found |
-	found := Pragma allNamed: #explanation from: self class to: self class.
+	found := (Pragma allNamed: #explanation: from: self class to: self class) select: [ :each | each arguments first = aString ].
 	^ (found sorted: [ :each | each methodSelector ] ascending) collect: [ :each | self perform: each methodSelector ]
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> blockInTheMiddle [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'cos-equiv-derived-ok-rec.2';
@@ -57,9 +57,9 @@ XSSuiteExplanation class >> blockInTheMiddle [
 		yourself
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> charactersAboveFFFF [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'regular expressions (Datatypes, appendix F.1.1)';
@@ -88,9 +88,9 @@ XSSuiteExplanation class >> charactersAboveFFFF [
 		yourself
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> circularUnion [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'cos-no-circular-unions (Datatypes, section 4.1.5)';
@@ -103,9 +103,9 @@ XSSuiteExplanation class >> circularUnion [
 		yourself
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> elementInsteadOfChoice [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'rcase-RecurseAsIfGroup';
@@ -118,16 +118,9 @@ XSSuiteExplanation class >> elementInsteadOfChoice [
 		yourself
 ]
 
-{ #category : 'accessing' }
-XSSuiteExplanation class >> for: aCase [
-	"Answer the explanation of the different answer to this test, or nil."
-
-	^ self all detect: [ :each | each explains: aCase ] ifNone: [ nil ]
-]
-
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> formOfMonths [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'gMonth (Datatypes, section 3.2.14.1)';
@@ -140,9 +133,9 @@ XSSuiteExplanation class >> formOfMonths [
 		yourself
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> identifiersWithOneParent [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'cvc-id.2 and ID/IDREF Table (section 3.15.5)';
@@ -155,9 +148,9 @@ XSSuiteExplanation class >> identifiersWithOneParent [
 		yourself
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> laterVersionsOfXML [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'versions of XML (section 1.3)';
@@ -187,9 +180,9 @@ XSSuiteExplanation class >> laterVersionsOfXML [
 		yourself
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> lengthNextToMaxLength [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'length-minLength-maxLength.2.2 (Datatypes, section 4.3.1.4)';
@@ -202,9 +195,9 @@ XSSuiteExplanation class >> lengthNextToMaxLength [
 		yourself
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> missingComponents [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'src-resolve.1';
@@ -230,9 +223,9 @@ XSSuiteExplanation class >> missingComponents [
 		yourself
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> prohibitedAttribute [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'cvc-complex-type.3.2.1';
@@ -244,9 +237,9 @@ XSSuiteExplanation class >> prohibitedAttribute [
 		yourself
 ]
 
-{ #category : 'explanations' }
+{ #category : 'version 1.0' }
 XSSuiteExplanation class >> syntaxOfVersion11 [
-	<explanation>
+	<explanation: '1.0'>
 
 	^ self new
 		rule: 'schema documents (section 5.1)';

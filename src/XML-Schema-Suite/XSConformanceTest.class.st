@@ -14,7 +14,13 @@ Class {
 { #category : 'accessing' }
 XSConformanceTest class >> resources [
 
-	^ { XSSuiteResource }
+	^ { self suiteResource }
+]
+
+{ #category : 'accessing' }
+XSConformanceTest class >> suiteResource [
+
+	^ XSSuiteResource
 ]
 
 { #category : 'accessing' }
@@ -27,7 +33,7 @@ XSConformanceTest >> defaultTimeLimit [
 { #category : 'running' }
 XSConformanceTest >> suiteRun [
 
-	^ XSSuiteResource current suiteRun ifNil: [ self skip: 'The environment variable XSDTESTS names no suite' ]
+	^ self class suiteResource current suiteRun ifNil: [ self skip: 'The environment variable XSDTESTS names no suite' ]
 ]
 
 { #category : 'tests' }
@@ -37,13 +43,33 @@ XSConformanceTest >> testDifferencesHaveAnExplanation [
 ]
 
 { #category : 'tests' }
+XSConformanceTest >> testEveryTestHasAnAnswer [
+
+	| run |
+	run := self suiteRun.
+	self assertEmpty: (run cases reject: [ :each | each isApart or: [ run answers includesKey: each ] ])
+]
+
+{ #category : 'tests' }
 XSConformanceTest >> testExplanationsAreNeeded [
 	"A test that gives the expected answer needs no explanation."
 
 	| different named |
 	different := self suiteRun differences collect: [ :each | each key ] as: Set.
-	named := XSSuiteExplanation all flatCollect: [ :each | each tests ].
+	named := self suiteRun suite version explanations flatCollect: [ :each | each tests ].
 	self assertEmpty: (named reject: [ :each | different includes: each ])
+]
+
+{ #category : 'tests' }
+XSConformanceTest >> testListIsTheOneOfAnotherReader [
+	"The figures and the fingerprint come from comparison/manifest.py. So no test can leave the list, come, or change its answer without being seen."
+
+	| suite schemas |
+	suite := self suiteRun suite.
+	schemas := suite countedCases count: [ :each | each isSchema ].
+	self assert: schemas equals: suite version schemaCount.
+	self assert: suite countedCases size - schemas equals: suite version documentCount.
+	self assert: suite fingerprint equals: suite version fingerprint
 ]
 
 { #category : 'tests' }

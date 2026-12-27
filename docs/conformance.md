@@ -46,6 +46,48 @@ These faults were put into the code, one at a time, to see that a test fails:
 
 The suite has no test for the first one.
 
+## Two lists of tests
+
+The suite is for the versions 1.0 and 1.1 of the standard. Each version has its own list of tests, and the lists do not depend on each other. `XSSuiteVersion` says how a list is made:
+
+| | 1.0 | 1.1 |
+| --- | --- | --- |
+| Tokens of the suite that hold | `1.0`, `Unicode_4.0.0` | `1.1`, `Unicode_6.0.0`, `restricted-xpath-in-CTA` |
+| Tests for schemas | 14392 | 15333 |
+| Tests for documents | 25071 | 26287 |
+
+A set, a group, a test or an expected answer can name the tokens for which it counts. It counts when one of them holds. A group inherits this from its set, and a test from its group. When a test has several answers that count, an answer that names a token goes before one that names none.
+
+The tests compare the count and the SHA-256 of each list with fixed values. A second program, [manifest.py](../comparison/manifest.py), reads the suite without any code of this library and gives the same lists.
+
+### What version 1.1 needed
+
+The lists were fixed before the work on version 1.1 started. At that time the rules of version 1.0 gave another answer than the expected one for these tests of the list 1.1, by the first rule that was missing:
+
+| Missing | Schemas | Documents |
+| --- | ---: | ---: |
+| assertions on complex types, `xs:assert` | 94 | 136 |
+| names that a wildcard excludes, `notNamespace` and `notQName` | 55 | 165 |
+| open content, `xs:openContent` and `xs:defaultOpenContent` | 46 | 114 |
+| more in the group `xs:all` | 53 | 75 |
+| the new types, such as `xs:dateTimeStamp` and `xs:error` | 44 | 68 |
+| IDs: more than one, and with a default value | 47 | 56 |
+| assertions on simple types, `xs:assertion` | 40 | 52 |
+| other rules | 26 | 58 |
+| overrides, `xs:override` | 22 | 57 |
+| the facet `explicitTimezone` | 25 | 54 |
+| type alternatives, `xs:alternative` | 32 | 43 |
+| an error that only 1.1 knows | 19 | 46 |
+| regular expressions | 20 | 33 |
+| default attributes | 20 | 29 |
+| inheritable attributes | 7 | 26 |
+| identity constraints that refer to others | 9 | 15 |
+| local declarations with a `targetNamespace` | 10 | 14 |
+| restriction of content by what it accepts | 14 | 8 |
+| ambiguity and extension rules of 1.1 | 7 | 3 |
+| several heads of a substitution group | 4 | 6 |
+| **All** | 594 | 1058 |
+
 ## Rules that are not checked
 
 - **`cos-ct-extends.1.5`**: an extension has to be possible in two steps, from a type near the root of the hierarchy. A type that breaks this rule is accepted.

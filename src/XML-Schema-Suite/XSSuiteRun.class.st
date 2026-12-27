@@ -1,10 +1,9 @@
 "
 I run tests of the suite of W3C and compare each answer with the expected one.
-
-Tests that the suite marks as disputed, that have no fixed answer, or that hold only for version 1.1, are set apart. Every other test with a different answer needs an explanation, see XSSuiteExplanation.
-
+Tests that the suite marks as disputed, that have no fixed answer, or that hold only for another version, are set apart. Every other test with a different answer needs an explanation, see XSSuiteExplanation.
+When the schema of a document is refused, nothing was said about the document. So this never counts as the expected answer, also when the suite expects an invalid document.
 	| run |
-	run := (XSSuiteRun on: (XSSuite in: 'xsdtests' asFileReference)) run.
+	run := (XSSuiteRun on: (XSSuite in: 'xsdtests' asFileReference version: XSSuiteVersion v11)) run.
 	(XSSuiteReport on: run) contents
 "
 Class {
@@ -17,7 +16,8 @@ Class {
 		'timeLimit',
 		'reasons',
 		'schemas',
-		'locator'
+		'locator',
+		'explanations'
 	],
 	#category : 'XML-Schema-Suite-Running',
 	#package : 'XML-Schema-Suite',
@@ -48,16 +48,14 @@ XSSuiteRun >> answerFor: aCase [
 
 { #category : 'running' }
 XSSuiteRun >> answerForDocument: aCase [
-	"No document is valid against a schema that breaks a rule. But when the suite says that the schema is right, the test counts as different."
+	"A refused schema is an answer of its own. It says nothing about the document."
 
 	| schema report |
 	schema := [ self schemaForDocument: aCase ]
 		          on: XSInvalidSchema
 		          do: [ :error |
 				          reasons at: aCase put: error problems.
-				          ^ aCase hasValidSchema
-					            ifTrue: [ 'invalid schema' ]
-					            ifFalse: [ 'invalid' ] ].
+				          ^ 'invalid schema' ].
 	report := schema validateFile: (suite directory resolveString: aCase documents first).
 	report isValid ifTrue: [ ^ 'valid' ].
 	reasons at: aCase put: report problems.
@@ -107,7 +105,14 @@ XSSuiteRun >> differences [
 XSSuiteRun >> every: anInteger [
 	"Run only a part of the suite: one test of so many. The tests with an explanation always belong to it."
 
-	cases := cases withIndexSelect: [ :each :index | index \\ anInteger = 0 or: [ (XSSuiteExplanation for: each) isNotNil ] ]
+	cases := cases withIndexSelect: [ :each :index | index \\ anInteger = 0 or: [ (self explanationFor: each) isNotNil ] ]
+]
+
+{ #category : 'accessing' }
+XSSuiteRun >> explanationFor: aCase [
+	"Answer the explanation of the different answer to this test, or nil."
+
+	^ explanations at: aCase key ifAbsent: [ nil ]
 ]
 
 { #category : 'initialization' }
@@ -149,14 +154,14 @@ XSSuiteRun >> loaderFor: aCollection [
 	"Answer a loader that has read these schema documents."
 
 	| loader |
-	loader := XSSchemaLoader new
+	loader := (XSSchemaLoader version: suite version name)
 		          locator: self locator;
 		          yourself.
 	aCollection do: [ :each | loader loadAt: (self addressOf: each) ].
 	^ loader
 ]
 
-{ #category : 'private' }
+{ #category : 'accessing' }
 XSSuiteRun >> locator [
 	"The files of the suite are the only ones that it can use, and nothing comes from the network."
 
@@ -219,15 +224,23 @@ XSSuiteRun >> schemaForDocument: aCase [
 ]
 
 { #category : 'accessing' }
+XSSuiteRun >> suite [
+
+	^ suite
+]
+
+{ #category : 'accessing' }
 XSSuiteRun >> suite: aSuite [
 
 	suite := aSuite.
-	cases := aSuite cases
+	cases := aSuite cases.
+	explanations := Dictionary new.
+	aSuite version explanations do: [ :each | each tests do: [ :key | explanations at: key put: each ] ]
 ]
 
 { #category : 'accessing' }
 XSSuiteRun >> unexplained [
 	"The tests with another answer than the expected one that no explanation names. There should be none."
 
-	^ self differences select: [ :each | (XSSuiteExplanation for: each) isNil ]
+	^ self differences select: [ :each | (self explanationFor: each) isNil ]
 ]

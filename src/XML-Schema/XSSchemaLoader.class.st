@@ -1,11 +1,10 @@
 "
-I read schema documents, with all that they include, import and redefine, and build a schema from them.
-
-	XSSchemaLoader new
+I read schema documents, with all that they include, import, redefine and override, and build a schema from them.
+	(XSSchemaLoader version: '1.1')
 		locator: XSFileLocator new;
 		loadAt: 'file:///schemas/order.xsd';
 		schema
-
+My version says which rules hold. Without one, I follow XML Schema 1.0.
 I find documents through my locator, see XSLocator. A document that cannot be found is no error, as the standard says. But a reference to a component that is missing then is one. My message schema signals XSInvalidSchema with all problems.
 "
 Class {
@@ -16,12 +15,22 @@ Class {
 		'documents',
 		'contents',
 		'definitions',
-		'problems'
+		'problems',
+		'version'
 	],
 	#category : 'XML-Schema-Reading',
 	#package : 'XML-Schema',
 	#tag : 'Reading'
 }
+
+{ #category : 'instance creation' }
+XSSchemaLoader class >> version: aString [
+	"Answer a loader for the version '1.0' or '1.1' of the standard."
+
+	^ self new
+		  version: (XSVersion named: aString);
+		  yourself
+]
 
 { #category : 'private' }
 XSSchemaLoader >> addChild: aNode of: aDocument [
@@ -151,6 +160,7 @@ XSSchemaLoader >> include: aNode in: aDocument [
 XSSchemaLoader >> initialize [
 
 	super initialize.
+	version := XSVersion default.
 	locator := XSLocator new.
 	documents := OrderedCollection new.
 	contents := Dictionary new.
@@ -361,4 +371,16 @@ XSSchemaLoader >> schema [
 	^ schema
 		  documents: documents;
 		  yourself
+]
+
+{ #category : 'accessing' }
+XSSchemaLoader >> version [
+
+	^ version
+]
+
+{ #category : 'initialization' }
+XSSchemaLoader >> version: anXSVersion [
+
+	version := anXSVersion
 ]

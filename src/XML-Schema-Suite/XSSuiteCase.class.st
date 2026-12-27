@@ -1,7 +1,7 @@
 "
-I am one test of the suite of W3C: a schema, or a document with its schema, and the expected answer.
-
-My kind is 'schema' or 'instance'. My expected answer is 'valid' or 'invalid', 'indeterminate' when the suite does not decide, and nil when I do not hold for version 1.0 of the standard.
+I am one test of the suite of W3C, read for one version of the standard: a schema, or a document with its schema, and the expected answer.
+My kind is 'schema' or 'instance'. My expected answer is 'valid' or 'invalid', 'indeterminate' when the suite does not decide, and nil when I do not hold for the version.
+	(XSSuite in: 'xsdtests' asFileReference version: XSSuiteVersion v11) countedCases first expected
 "
 Class {
 	#name : 'XSSuiteCase',
@@ -15,7 +15,8 @@ Class {
 		'documents',
 		'expected',
 		'status',
-		'schemaCase'
+		'schemaCase',
+		'version'
 	],
 	#category : 'XML-Schema-Suite-Running',
 	#package : 'XML-Schema-Suite',
@@ -68,13 +69,6 @@ XSSuiteCase >> group [
 XSSuiteCase >> group: anObject [
 
 	group := anObject
-]
-
-{ #category : 'accessing' }
-XSSuiteCase >> hasValidSchema [
-	"Answer whether the suite says that the schema of my document is right."
-
-	^ schemaCase isNotNil and: [ schemaCase expected = 'valid' ]
 ]
 
 { #category : 'testing' }
@@ -139,7 +133,7 @@ XSSuiteCase >> printOn: aStream [
 XSSuiteCase >> reasonApart [
 	"Answer why I do not count, or nil."
 
-	expected ifNil: [ ^ 'only for version 1.1' ].
+	expected ifNil: [ ^ version reasonApart ].
 	(status beginsWith: 'disputed') ifTrue: [ ^ 'marked as ' , status ].
 	^ (#( 'valid' 'invalid' ) includes: expected) ifFalse: [ 'no fixed answer: ' , expected ]
 ]
@@ -185,4 +179,17 @@ XSSuiteCase >> status [
 XSSuiteCase >> status: anObject [
 
 	status := anObject
+]
+
+{ #category : 'accessing' }
+XSSuiteCase >> version [
+	"The version that I was read for, an XSSuiteVersion."
+
+	^ version
+]
+
+{ #category : 'initialization' }
+XSSuiteCase >> version: aSuiteVersion [
+
+	version := aSuiteVersion
 ]
