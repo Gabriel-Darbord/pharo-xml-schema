@@ -11,7 +11,43 @@ Class {
 }
 
 { #category : 'accessing' }
+XSVersion10 >> builderClass [
+
+	^ XSSchemaBuilder
+]
+
+{ #category : 'accessing' }
+XSVersion10 >> builtInAttributes [
+
+	^ XSBuiltInAttributes
+]
+
+{ #category : 'accessing' }
+XSVersion10 >> builtInTypes [
+
+	^ XSBuiltInTypes
+]
+
+{ #category : 'accessing' }
+XSVersion10 >> elementAssessmentClass [
+
+	^ XSElementAssessment
+]
+
+{ #category : 'accessing' }
+XSVersion10 >> grammar [
+
+	^ XSSchemaGrammar default
+]
+
+{ #category : 'accessing' }
 XSVersion10 >> name [
 
 	^ '1.0'
+]
+
+{ #category : 'accessing' }
+XSVersion10 >> regexClass [
+
+	^ XSRegex
 ]

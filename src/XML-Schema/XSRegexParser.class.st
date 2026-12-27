@@ -226,10 +226,8 @@ XSRegexParser >> parseProperty [
 	name := pattern copyFrom: start to: position - 1.
 	position := position + 1.
 	^ ((name beginsWith: 'Is')
-		   ifTrue: [ XSUnicode blockNamed: (name allButFirst: 2) ]
-		   ifFalse: [ XSUnicode categoryNamed: name ]) ifNil: [
-			  position := start.
-			  self fail: 'Unicode has no category or block of this name' ]
+		   ifTrue: [ self unicode blockNamed: (name allButFirst: 2) ]
+		   ifFalse: [ self unicode categoryNamed: name ]) ifNil: [ self unknownPropertyFrom: start ]
 ]
 
 { #category : 'parsing' }
@@ -256,11 +254,11 @@ XSRegexParser >> peek [
 XSRegexParser >> setForEscape: aCharacter [
 
 	aCharacter = $s ifTrue: [ ^ XSCharacterSet withAll: String space , String tab , String crlf ].
-	aCharacter = $d ifTrue: [ ^ XSUnicode categoryNamed: 'Nd' ].
-	aCharacter = $i ifTrue: [ ^ XSUnicode initialNameCharacters ].
-	aCharacter = $c ifTrue: [ ^ XSUnicode nameCharacters ].
+	aCharacter = $d ifTrue: [ ^ self unicode categoryNamed: 'Nd' ].
+	aCharacter = $i ifTrue: [ ^ self unicode initialNameCharacters ].
+	aCharacter = $c ifTrue: [ ^ self unicode nameCharacters ].
 	aCharacter = $w ifTrue: [
-		^ (XSCharacterSet unionAll: (#( 'P' 'Z' 'C' ) collect: [ :each | XSUnicode categoryNamed: each ])) complement ].
+		^ (XSCharacterSet unionAll: (#( 'P' 'Z' 'C' ) collect: [ :each | self unicode categoryNamed: each ])) complement ].
 	^ nil
 ]
 
@@ -278,4 +276,19 @@ XSRegexParser >> skip: aCharacter [
 	(self atEnd not and: [ (pattern at: position) = aCharacter ]) ifFalse: [ ^ false ].
 	position := position + 1.
 	^ true
+]
+
+{ #category : 'accessing' }
+XSRegexParser >> unicode [
+	"The class with the tables of Unicode that my version of the standard names."
+
+	^ XSUnicode
+]
+
+{ #category : 'parsing' }
+XSRegexParser >> unknownPropertyFrom: anInteger [
+	"Unicode has no category or block of the name that begins at anInteger."
+
+	position := anInteger.
+	^ self fail: 'Unicode has no category or block of this name'
 ]

@@ -95,6 +95,23 @@ XSElementAssessment >> addText: aString [
 	text nextPutAll: aString
 ]
 
+{ #category : 'attributes' }
+XSElementAssessment >> addUndeclaredAttribute: anXSName value: aString for: aWildcard [
+	"A wildcard let the attribute in, and nothing tells its type."
+
+	attributes add: (XSAttributeAssessment new
+			 name: anXSName;
+			 lexical: aString;
+			 yourself)
+]
+
+{ #category : 'accessing' }
+XSElementAssessment >> alternative [
+	"The XSTypeAlternative that gave me my type, or nil. Only version 1.1 has them."
+
+	^ nil
+]
+
 { #category : 'accessing' }
 XSElementAssessment >> attributeNamed: aStringOrName [
 	"Answer what was found out about the attribute with this name, or nil when there is none."
@@ -145,6 +162,13 @@ XSElementAssessment >> beStrict: aBoolean [
 
 	isStrict := aBoolean.
 	declaration := validator schema elementNamed: name
+]
+
+{ #category : 'types' }
+XSElementAssessment >> blockedDerivations [
+	"The ways of derivation that my declaration forbids for xsi:type."
+
+	^ declaration ifNil: [ #(  ) ] ifNotNil: [ declaration block ]
 ]
 
 { #category : 'attributes' }
@@ -211,24 +235,20 @@ XSElementAssessment >> checkOtherAttribute: anXSName value: aString [
 	"The type does not name this attribute."
 
 	| wildcard found |
-	(XSBuiltInAttributes isInstanceAttribute: anXSName) ifTrue: [
-		^ self addAttribute: anXSName value: aString declaration: (XSBuiltInAttributes named: anXSName) ].
+	(self version builtInAttributes isInstanceAttribute: anXSName) ifTrue: [
+		^ self addAttribute: anXSName value: aString declaration: (self version builtInAttributes named: anXSName) ].
 	type isSimpleType ifTrue: [
 		^ self problem: 'cvc-type.3.1.1' reason: 'An element with a simple type has no attributes' attribute: anXSName ].
 	wildcard := type attributeWildcard ifNil: [ ^ self refuseAttribute: anXSName rule: 'cvc-complex-type.3.2.1' ].
 	(wildcard allows: anXSName) ifFalse: [ ^ self refuseAttribute: anXSName rule: 'cvc-complex-type.3.2.2' ].
 	found := wildcard isSkip ifFalse: [ validator schema attributeNamed: anXSName ].
-	found ifNil: [
-			wildcard isStrict ifTrue: [
-					self
-						problem: 'cvc-attribute.1'
-						reason: ('The schema has no declaration for the attribute {1}' format: { anXSName })
-						attribute: anXSName ].
-			^ attributes add: (XSAttributeAssessment new
-					   name: anXSName;
-					   lexical: aString;
-					   yourself) ].
-	self checkWildAttribute: anXSName value: aString for: found
+	found ifNotNil: [ ^ self checkWildAttribute: anXSName value: aString for: found ].
+	wildcard isStrict ifTrue: [
+			self
+				problem: 'cvc-attribute.1'
+				reason: ('The schema has no declaration for the attribute {1}' format: { anXSName })
+				attribute: anXSName ].
+	self addUndeclaredAttribute: anXSName value: aString for: wildcard
 ]
 
 { #category : 'attributes' }
@@ -358,18 +378,17 @@ XSElementAssessment >> expectation [
 XSElementAssessment >> findType: anArray [
 
 	| given |
-	declaration ifNotNil: [
-			type := declaration type.
-			declaration isAbstract ifTrue: [
-					self
-						problem: 'cvc-elt.2'
-						reason: ('The element {1} is abstract. Only a member of its substitution group may stand here' format: { name localName }) ] ].
+	type := self selectType: anArray.
+	(declaration isNotNil and: [ declaration isAbstract ]) ifTrue: [
+			self
+				problem: 'cvc-elt.2'
+				reason: ('The element {1} is abstract. Only a member of its substitution group may stand here' format: { name localName }) ].
 	given := self instanceAttribute: 'type' in: anArray.
 	given ifNotNil: [ self takeType: given ].
 	type ifNil: [
 			(isStrict and: [ given isNil ]) ifTrue: [
 				self problem: 'cvc-elt.1' reason: ('The schema has no declaration for the element {1}' format: { name }) ].
-			type := XSBuiltInTypes anyType ].
+			type := self version builtInTypes anyType ].
 	type isAbstract ifTrue: [
 			self
 				problem: 'cvc-type.2'
@@ -381,6 +400,17 @@ XSElementAssessment >> findType: anArray [
 XSElementAssessment >> hasSimpleContent [
 
 	^ type isNotNil and: [ type simpleContent isNotNil ]
+]
+
+{ #category : 'content' }
+XSElementAssessment >> identifyContent [
+	"The value of an element with the type ID names the element around it."
+
+	validator
+		identify: value
+		owner: (parent ifNil: [ 0 ] ifNotNil: [ parent serial ])
+		in: self
+		attribute: nil
 ]
 
 { #category : 'initialization' }
@@ -559,6 +589,13 @@ XSElementAssessment >> refuseValue: aString for: aConstraint [
 	self problem: aString reason: ('The value has to be ''{1}''' format: { aConstraint lexical })
 ]
 
+{ #category : 'types' }
+XSElementAssessment >> selectType: anArray [
+	"Answer the type that my declaration gives me, or nil."
+
+	^ declaration ifNotNil: [ declaration type ]
+]
+
 { #category : 'accessing' }
 XSElementAssessment >> serial [
 
@@ -582,6 +619,7 @@ XSElementAssessment >> start: anArray [
 	parent ifNil: [ self beRoot ] ifNotNil: [ parent startChild: self ].
 	isSkipped ifTrue: [ ^ self ].
 	self findType: anArray.
+	isSkipped ifTrue: [ ^ self ].
 	self checkAttributes: anArray.
 	self startContent
 ]
@@ -623,11 +661,7 @@ XSElementAssessment >> takeDefault: aConstraint [
 								   type label }) ] ].
 	value := self valueOf: aConstraint ifInvalid: [ :rule :reason |
 		         ^ self problem: 'cvc-elt.5.1.1' reason: 'The default value does not belong to the type of the element. ' , reason ].
-	validator
-		identify: value
-		owner: (parent ifNil: [ 0 ] ifNotNil: [ parent serial ])
-		in: self
-		attribute: nil
+	self identifyContent
 ]
 
 { #category : 'types' }
@@ -637,7 +671,7 @@ XSElementAssessment >> takeNil: aString [
 	declaration ifNil: [ ^ self ].
 	declaration isNillable ifFalse: [
 		^ self problem: 'cvc-elt.3.1' reason: ('The element {1} is not nillable, so it cannot have xsi:nil' format: { name localName }) ].
-	wanted := XSBuiltInTypes boolean typedValueFrom: aString in: context ifInvalid: [ :rule :reason | ^ self ].
+	wanted := self version builtInTypes boolean typedValueFrom: aString in: context ifInvalid: [ :rule :reason | ^ self ].
 	wanted value ifFalse: [ ^ self ].
 	isNilled := true.
 	(declaration constraint isNotNil and: [ declaration constraint isFixed ]) ifTrue: [
@@ -651,11 +685,7 @@ XSElementAssessment >> takeText: aString [
 	value := type simpleContent typedValueFrom: aString in: context ifInvalid: [ :rule :reason |
 			         self problem: rule reason: reason.
 			         ^ self ].
-	validator
-		identify: value
-		owner: (parent ifNil: [ 0 ] ifNotNil: [ parent serial ])
-		in: self
-		attribute: nil
+	self identifyContent
 ]
 
 { #category : 'types' }
@@ -663,10 +693,11 @@ XSElementAssessment >> takeType: aString [
 	"The attribute xsi:type gives me another type, which has to be derived from the declared one. When its value is no name at all, the check of the attribute tells it."
 
 	| known found |
-	known := ((XSBuiltInTypes named: 'QName') typedValueFrom: aString in: context ifInvalid: [ :rule :reason | ^ self ]) value.
+	known := ((self version builtInTypes named: 'QName') typedValueFrom: aString in: context ifInvalid: [ :rule :reason | ^ self ])
+		         value.
 	found := (validator schema typeNamed: known) ifNil: [
 		         ^ self problem: 'cvc-elt.4.2' reason: ('The schema has no type {1}' format: { known }) ].
-	(type isNil or: [ found isDerivedFrom: type excluding: declaration block , type block ]) ifFalse: [
+	(type isNil or: [ found isDerivedFrom: type excluding: self blockedDerivations , type block ]) ifFalse: [
 			^ self problem: 'cvc-elt.4.3' reason: ('The type {1} may not replace {2} here' format: {
 						   known localName.
 						   type label }) ].
@@ -709,4 +740,10 @@ XSElementAssessment >> valueOfAttribute: aStringOrName [
 	"Answer the value of an attribute as an object of Pharo, or nil."
 
 	^ (self attributeNamed: aStringOrName) ifNotNil: [ :attribute | attribute asObject ]
+]
+
+{ #category : 'private' }
+XSElementAssessment >> version [
+
+	^ validator schema version
 ]

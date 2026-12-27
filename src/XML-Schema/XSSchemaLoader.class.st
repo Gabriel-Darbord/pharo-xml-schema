@@ -36,7 +36,7 @@ XSSchemaLoader class >> version: aString [
 XSSchemaLoader >> addChild: aNode of: aDocument [
 
 	| kind |
-	aNode localName = 'include' ifTrue: [ ^ self include: aNode in: aDocument ].
+	(#( 'include' 'override' ) includes: aNode localName) ifTrue: [ ^ self include: aNode in: aDocument ].
 	aNode localName = 'import' ifTrue: [ ^ self import: aNode in: aDocument ].
 	aNode localName = 'redefine' ifTrue: [ ^ self redefine: aNode in: aDocument ].
 	kind := self kindOf: aNode.
@@ -47,15 +47,32 @@ XSSchemaLoader >> addChild: aNode of: aDocument [
 { #category : 'private' }
 XSSchemaLoader >> addDocument: aNode at: aString namespace: aNamespace [
 
+	^ self
+		  addDocument: aNode
+		  at: aString
+		  namespace: aNamespace
+		  overrides: Dictionary new
+]
+
+{ #category : 'reading' }
+XSSchemaLoader >> addDocument: aNode at: aString namespace: aNamespace overrides: aDictionary [
+	"The elements of aDictionary stand in the place of the definitions in aNode with the same names, see XSSchemaDocument>>overrides."
+
 	| document |
 	document := documents add: (XSSchemaDocument new
 			             uri: aString;
 			             root: aNode;
 			             targetNamespace: aNamespace;
 			             isChameleon: (aNamespace isNotEmpty and: [ (aNode has: 'targetNamespace') not ]);
+			             overrides: aDictionary;
 			             yourself).
-	XSSchemaGrammar default check: aNode ifInvalid: [ :node :rule :reason | self problem: rule reason: reason node: node ].
-	(aNode at: 'targetNamespace') = '' ifTrue: [ self problem: 'sch-props-correct.1' reason: 'The empty string is no target namespace. Leave the attribute out instead' node: aNode ].
+	aDictionary ifNotEmpty: [ self replaceIn: aNode with: aDictionary ].
+	version grammar check: aNode ifInvalid: [ :node :rule :reason | self problem: rule reason: reason node: node ].
+	(aNode at: 'targetNamespace') = '' ifTrue: [
+		self
+			problem: 'sch-props-correct.1'
+			reason: 'The empty string is no target namespace. Leave the attribute out instead'
+			node: aNode ].
 	aNode isSchemaElement ifTrue: [ aNode children do: [ :each | self addChild: each of: document ] ].
 	^ document
 ]
@@ -71,8 +88,9 @@ XSSchemaLoader >> define: aKind for: aNode in: aDocument [
 
 	| name definition known |
 	name := aDocument nameFor: (aNode at: 'name' ifAbsent: [ ^ self ]).
-	(aKind = 'type' and: [ XSBuiltInTypes defines: name ]) ifTrue: [ ^ self ].
+	(aKind = 'type' and: [ version builtInTypes defines: name ]) ifTrue: [ ^ self ].
 	known := definitions at: aKind ifAbsentPut: [ Dictionary new ].
+	((known includesKey: name) and: [ (known at: name) node isSameAs: aNode ]) ifTrue: [ ^ self ].
 	(known includesKey: name) ifTrue: [
 			^ self
 				  problem: 'sch-props-correct.2'
@@ -99,12 +117,21 @@ XSSchemaLoader >> defineIdentityConstraintsIn: aNode of: aDocument [
 
 { #category : 'private' }
 XSSchemaLoader >> documentAt: aString namespace: aNamespace [
+
+	^ self documentAt: aString namespace: aNamespace overrides: Dictionary new
+]
+
+{ #category : 'reading' }
+XSSchemaLoader >> documentAt: aString namespace: aNamespace overrides: aDictionary [
 	"Answer the document that I read already, or nil. The same address can be written in several ways, with a space or with %20."
 
 	| address |
 	aString ifNil: [ ^ nil ].
 	address := (XSUri from: aString) normalized asString.
-	^ documents detect: [ :each | each targetNamespace = aNamespace and: [ each isAt: address ] ] ifNone: [ nil ]
+	^ documents
+		  detect: [ :each |
+		  each targetNamespace = aNamespace and: [ (each isAt: address) and: [ each hasSameOverridesAs: aDictionary ] ] ]
+		  ifNone: [ nil ]
 ]
 
 { #category : 'accessing' }
@@ -146,12 +173,18 @@ XSSchemaLoader >> import: aNode in: aDocument [
 
 { #category : 'including' }
 XSSchemaLoader >> include: aNode in: aDocument [
-	"Read the document that aNode includes or redefines, and answer it. Answer nil when it cannot be found."
+	"Read the document that aNode includes, redefines or overrides, and answer it. Answer nil when it cannot be found."
 
-	| uri document |
+	| uri document overrides |
 	uri := XSUri resolve: (aNode at: 'schemaLocation' ifAbsent: [ ^ nil ]) against: aNode base.
-	document := self documentAt: uri namespace: aDocument targetNamespace.
-	document ifNil: [ document := self readIncluded: uri for: aNode in: aDocument ].
+	overrides := self overridesOf: aNode in: aDocument.
+	document := self documentAt: uri namespace: aDocument targetNamespace overrides: overrides.
+	document ifNil: [
+			document := self
+				            readIncluded: uri
+				            for: aNode
+				            in: aDocument
+				            overrides: overrides ].
 	document ifNotNil: [ aDocument included add: document ].
 	^ document
 ]
@@ -228,10 +261,13 @@ XSSchemaLoader >> loadHintsIn: aSource at: aString [
 	"Read the schema documents that an XML document names in xsi:schemaLocation and xsi:noNamespaceSchemaLocation. aString is the address of the document. The first hint for a namespace counts, and a namespace that I know already needs none. A hint that leads to nothing is no error.
 	Call this only for documents that you trust to name their own schema."
 
-	| handler |
+	| handler hints |
 	handler := XSHintHandler read: aSource.
-	handler problems do: [ :each | problems add: (each uri: aString) ].
-	handler hints do: [ :each |
+	hints := handler hints.
+	version allowsLateHints
+		ifTrue: [ hints := hints , handler lateHints ]
+		ifFalse: [ handler problems do: [ :each | problems add: (each uri: aString) ] ].
+	hints do: [ :each |
 			(documents anySatisfy: [ :document | document targetNamespace = each key ]) ifFalse: [
 				self loadHint: each value for: each key at: aString ] ]
 ]
@@ -267,6 +303,40 @@ XSSchemaLoader >> locator: anObject [
 	locator := anObject
 ]
 
+{ #category : 'overriding' }
+XSSchemaLoader >> overrideKeyOf: aNode [
+
+	^ {
+		  (self kindOf: aNode).
+		  (aNode at: 'name') }
+]
+
+{ #category : 'overriding' }
+XSSchemaLoader >> overridesOf: aNode in: aDocument [
+	"Answer what replaces the definitions of the document that aNode names. An override also passes on what was already replaced in aDocument, and that counts more than its own elements."
+
+	| result |
+	aNode localName = 'redefine' ifTrue: [ ^ Dictionary new ].
+	aNode localName = 'include' ifTrue: [ ^ aDocument overrides ].
+	result := Dictionary new.
+	aNode contents do: [ :each |
+			| key |
+			key := self overrideKeyOf: each.
+			(result includesKey: key) ifTrue: [
+				self problem: 'sch-props-correct.2' reason: ('The override has two definitions of the {1} {2}' format: key) node: each ].
+			result at: key put: each ].
+	result addAll: aDocument overrides.
+	^ result
+]
+
+{ #category : 'reading' }
+XSSchemaLoader >> prepare: aNode [
+	"Leave out the elements that are not for my version, before any rule looks at the document."
+
+	version prepare: aNode ifInvalid: [ :node :reason | self problem: 'src-cip' reason: reason node: node ].
+	^ aNode
+]
+
 { #category : 'private' }
 XSSchemaLoader >> problem: aRule reason: aString node: aNode [
 
@@ -283,7 +353,7 @@ XSSchemaLoader >> problems [
 XSSchemaLoader >> read: aSource at: aString [
 	"Answer the root of the document, or nil when it cannot be read."
 
-	^ [ XSNodeReader read: aSource ]
+	^ [ self prepare: (XSNodeReader read: aSource) ]
 		  on: XMLException , ZnCharacterEncodingError
 		  do: [ :error |
 				  problems add: ((XSProblem rule: 'schema_reference' reason: 'The schema document is not well-formed: ' , error messageText)
@@ -292,8 +362,8 @@ XSSchemaLoader >> read: aSource at: aString [
 				  nil ]
 ]
 
-{ #category : 'including' }
-XSSchemaLoader >> readIncluded: aString for: aNode in: aDocument [
+{ #category : 'reading' }
+XSSchemaLoader >> readIncluded: aString for: aNode in: aDocument overrides: aDictionary [
 
 	| root rule |
 	root := self
@@ -304,13 +374,17 @@ XSSchemaLoader >> readIncluded: aString for: aNode in: aDocument [
 	root ifNil: [ ^ nil ].
 	((root has: 'targetNamespace') not or: [ (root at: 'targetNamespace') = aDocument targetNamespace ]) ifFalse: [
 			self
-				problem: rule , (rule = 'src-include'
-						 ifTrue: [ '.2.1' ]
-						 ifFalse: [ '.3.1' ])
+				problem: rule , (rule = 'src-redefine'
+						 ifTrue: [ '.3.1' ]
+						 ifFalse: [ '.2.1' ])
 				reason: 'The document has another target namespace than the one that names it'
 				node: aNode.
 			^ nil ].
-	^ self addDocument: root at: aString namespace: aDocument targetNamespace
+	^ self
+		  addDocument: root
+		  at: aString
+		  namespace: aDocument targetNamespace
+		  overrides: aDictionary
 ]
 
 { #category : 'including' }
@@ -344,6 +418,14 @@ XSSchemaLoader >> redefine: aNode in: aDocument [
 	aNode contents do: [ :each | self redefine: each from: closure in: aDocument ]
 ]
 
+{ #category : 'overriding' }
+XSSchemaLoader >> replaceIn: aNode with: aDictionary [
+
+	aNode replaceChildren: [ :each |
+			each localName = 'redefine' ifTrue: [ self replaceIn: each with: aDictionary ].
+			(aDictionary at: (self overrideKeyOf: each) ifAbsent: [ nil ]) ifNil: [ each ] ifNotNil: [ :own | own copyForOverride ] ]
+]
+
 { #category : 'including' }
 XSSchemaLoader >> rootAt: aString namespace: aNamespace for: aNode rule: aRule [
 	"Answer the root of a schema document that aNode names, or nil. It is no error when nothing is found. But what is found has to be a schema document."
@@ -364,7 +446,7 @@ XSSchemaLoader >> schema [
 
 	| schema |
 	problems ifEmpty: [
-			schema := XSSchemaBuilder new
+			schema := version builderClass new
 				          definitions: definitions problems: problems;
 				          build ].
 	problems ifNotEmpty: [ XSInvalidSchema signalProblems: problems asArray ].

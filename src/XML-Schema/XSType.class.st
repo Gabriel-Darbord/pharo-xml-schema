@@ -15,6 +15,13 @@ Class {
 }
 
 { #category : 'accessing' }
+XSType >> allAssertions [
+	"The assertions about an element with my type. Only complex types of version 1.1 have them. Those of a simple type are facets."
+
+	^ #(  )
+]
+
+{ #category : 'accessing' }
 XSType >> attributeUses [
 
 	self subclassResponsibility
@@ -145,14 +152,29 @@ XSType >> isDerivedFrom: aType excluding: aCollection [
 	self isAnyType ifTrue: [ ^ false ].
 	(aCollection includes: self derivation) ifTrue: [ ^ false ].
 	(self baseType isDerivedFrom: aType excluding: aCollection) ifTrue: [ ^ true ].
-	^ aType isUnionType and: [
-		  self isSimpleType and: [ aType memberTypes anySatisfy: [ :each | self isDerivedFrom: each excluding: aCollection ] ] ]
+	^ self isSimpleType and: [ aType substitutableMembers anySatisfy: [ :each | self isDerivedFrom: each excluding: aCollection ] ]
+]
+
+{ #category : 'testing' }
+XSType >> isErrorType [
+	"Answer whether I am the type xs:error of version 1.1, which no element can have."
+
+	^ false
 ]
 
 { #category : 'testing' }
 XSType >> isSimpleType [
 
 	^ false
+]
+
+{ #category : 'testing' }
+XSType >> isSubstitutableFor: aType excluding: aCollection [
+	"Answer whether an element may have me as its type where aType is declared, see Validly Substitutable in the standard. aType itself can forbid some ways of derivation too."
+
+	^ self isDerivedFrom: aType excluding: (aType block isEmpty
+			   ifTrue: [ aCollection ]
+			   ifFalse: [ aCollection , aType block ])
 ]
 
 { #category : 'testing' }
@@ -169,6 +191,20 @@ XSType >> label [
 ]
 
 { #category : 'accessing' }
+XSType >> locallyDeclaredTypeOf: anXSName [
+	"Answer the type that I or a type from which I derive declares for an element with this name in its content, or nil. Only the complex types of version 1.1 need it."
+
+	^ nil
+]
+
+{ #category : 'accessing' }
+XSType >> locallyDeclaredTypeOfAttribute: anXSName [
+	"Answer the type that I or a type from which I derive declares for an attribute with this name, or nil. Only the complex types of version 1.1 need it."
+
+	^ nil
+]
+
+{ #category : 'accessing' }
 XSType >> name [
 	"My expanded name, or nil when I am defined inside another component."
 
@@ -179,6 +215,18 @@ XSType >> name [
 XSType >> name: anXSName [
 
 	name := anXSName
+]
+
+{ #category : 'testing' }
+XSType >> needsRetainedContent [
+	^ false
+]
+
+{ #category : 'accessing' }
+XSType >> openContent [
+	"The elements that I allow besides my content model, an XSOpenContent, or nil. Only version 1.1 has them."
+
+	^ nil
 ]
 
 { #category : 'printing' }
@@ -197,6 +245,13 @@ XSType >> simpleContent [
 	"The simple type of the content, or nil when the content is no value."
 
 	self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+XSType >> substitutableMembers [
+	"The types that can stand in my place although they do not derive from me. Only a union has some."
+
+	^ #(  )
 ]
 
 { #category : 'accessing' }

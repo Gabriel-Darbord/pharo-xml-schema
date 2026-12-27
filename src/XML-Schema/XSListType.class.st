@@ -16,9 +16,15 @@ Class {
 XSListType class >> of: aSimpleType [
 	"Answer the type for lists of values of aSimpleType."
 
+	^ self of: aSimpleType under: XSBuiltInTypes anySimpleType
+]
+
+{ #category : 'instance creation' }
+XSListType class >> of: aSimpleType under: anySimpleType [
+
 	^ self new
 		  itemType: aSimpleType;
-		  baseType: XSBuiltInTypes anySimpleType;
+		  baseType: anySimpleType;
 		  facets: { XSWhiteSpaceFacet collapse beFixed };
 		  yourself
 ]
@@ -26,7 +32,7 @@ XSListType class >> of: aSimpleType [
 { #category : 'accessing' }
 XSListType >> facetNames [
 
-	^ #( 'length' 'minLength' 'maxLength' 'pattern' 'enumeration' 'whiteSpace' )
+	^ #( 'length' 'minLength' 'maxLength' 'pattern' 'enumeration' 'whiteSpace' 'assertion' )
 ]
 
 { #category : 'testing' }

@@ -16,7 +16,8 @@ Class {
 		'line',
 		'column',
 		'document',
-		'hasText'
+		'hasText',
+		'origin'
 	],
 	#category : 'XML-Schema-Reading',
 	#package : 'XML-Schema',
@@ -70,7 +71,7 @@ XSNode >> base [
 	"The address that locations in me are relative to."
 
 	| outer |
-	outer := parent ifNil: [ document ifNotNil: [ document uri ] ] ifNotNil: [ parent base ].
+	outer := parent ifNil: [ self uri ] ifNotNil: [ parent base ].
 	^ foreignAttributes
 		  at: (XSName namespace: XSName xmlNamespace localName: 'base')
 		  ifPresent: [ :own | XSUri resolve: own against: outer ]
@@ -88,6 +89,12 @@ XSNode >> childNamed: aString [
 XSNode >> children [
 
 	^ children
+]
+
+{ #category : 'accessing' }
+XSNode >> children: aCollection [
+
+	children := aCollection
 ]
 
 { #category : 'accessing' }
@@ -125,6 +132,19 @@ XSNode >> context [
 XSNode >> context: anObject [
 
 	context := anObject
+]
+
+{ #category : 'private' }
+XSNode >> copyForOverride [
+	"Answer a copy of me and all elements in me, which can stand in another document. It keeps the document that I was written in."
+
+	| copy |
+	copy := self copy.
+	copy setOrigin: self origin children: (children collect: [ :each |
+				 each copyForOverride
+					 parent: copy;
+					 yourself ]).
+	^ copy
 ]
 
 { #category : 'accessing' }
@@ -189,6 +209,13 @@ XSNode >> initialize [
 ]
 
 { #category : 'testing' }
+XSNode >> isSameAs: aNode [
+	"Answer whether both of us were read from the same place of the same document. A document that is read twice, with an override and without, gives such elements."
+
+	^ self uri isNotNil and: [ self uri = aNode uri and: [ line = aNode line and: [ column = aNode column ] ] ]
+]
+
+{ #category : 'testing' }
 XSNode >> isSchemaElement [
 
 	^ name namespace = XSName schemaNamespace
@@ -232,6 +259,13 @@ XSNode >> name: anObject [
 ]
 
 { #category : 'accessing' }
+XSNode >> origin [
+	"The schema document that I was written in. After an override it is another one than my document."
+
+	^ origin ifNil: [ self document ]
+]
+
+{ #category : 'accessing' }
 XSNode >> parent [
 
 	^ parent
@@ -265,6 +299,39 @@ XSNode >> redefinition [
 	^ parent localName = 'redefine'
 		  ifTrue: [ self ]
 		  ifFalse: [ parent redefinition ]
+]
+
+{ #category : 'overriding' }
+XSNode >> replaceChildren: aBlock [
+	"Put what aBlock answers in the place of each of my children."
+
+	children := children collect: [ :each |
+			            (aBlock value: each)
+				            parent: self;
+				            yourself ]
+]
+
+{ #category : 'testing' }
+XSNode >> sees: aNamespace [
+	"Answer whether my names may refer to components of aNamespace, see XSSchemaDocument>>sees:."
+
+	^ (self document sees: aNamespace) or: [ self origin sees: aNamespace ]
+]
+
+{ #category : 'private' }
+XSNode >> setOrigin: aDocument children: aCollection [
+
+	origin := aDocument.
+	document := nil.
+	parent := nil.
+	children := aCollection
+]
+
+{ #category : 'accessing' }
+XSNode >> uri [
+	"The address of the document that I was written in."
+
+	^ self origin ifNotNil: [ :found | found uri ]
 ]
 
 { #category : 'enumerating' }

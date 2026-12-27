@@ -27,12 +27,10 @@ XSSchemaBuilder >> addSubstitutes [
 	"Tell each element declaration which others may stand in its place."
 
 	(self definitionsOf: 'element') do: [ :definition |
-			| element head |
+			| element |
 			element := definition component.
-			(element isNil or: [ element isAbstract ]) ifFalse: [
-					head := element.
-					[ (head := head head) isNil ] whileFalse: [
-						(element isSubstitutableFor: head) ifTrue: [ head substitutes at: element name put: element ] ] ] ]
+			(element isNotNil and: [ self isPossibleSubstitute: element ]) ifTrue: [
+				element allHeads do: [ :head | (element isSubstitutableFor: head) ifTrue: [ head substitutes at: element name put: element ] ] ] ]
 ]
 
 { #category : 'declarations' }
@@ -83,7 +81,7 @@ XSSchemaBuilder >> build [
 	[ queue isEmpty ] whileFalse: [ queue removeFirst value ].
 	self addSubstitutes.
 	problems ifEmpty: [
-			XSSchemaChecker new
+			self checkerClass new
 				builder: self;
 				check ].
 	self kinds do: [ :kind |
@@ -110,6 +108,12 @@ XSSchemaBuilder >> build: aDefinition [
 	node localName = 'group' ifTrue: [ ^ self groupFrom: node named: aDefinition name ].
 	node localName = 'notation' ifTrue: [ ^ self notationFrom: node named: aDefinition name ].
 	^ self identityConstraintFrom: node named: aDefinition name
+]
+
+{ #category : 'accessing' }
+XSSchemaBuilder >> builtInTypes [
+
+	^ self version builtInTypes
 ]
 
 { #category : 'declarations' }
@@ -190,7 +194,7 @@ XSSchemaBuilder >> checkRestrictedGroup: aDefinition rule: aRule [
 	original := self componentOf: aDefinition original.
 	(derived isNil or: [ original isNil ]) ifTrue: [ ^ self ].
 	self later: [
-			(derived problemAsRestrictionOf: original) ifNotNil: [ :problem |
+			(self problemOf: derived asRestrictionOf: original) ifNotNil: [ :problem |
 					self
 						problem: aRule
 						reason: ('The group {1} is no restriction of the group that it redefines. {2}' format: {
@@ -210,6 +214,23 @@ XSSchemaBuilder >> checkUseOf: aSimpleType at: aNode [
 ]
 
 { #category : 'accessing' }
+XSSchemaBuilder >> checkerClass [
+
+	^ XSSchemaChecker
+]
+
+{ #category : 'accessing' }
+XSSchemaBuilder >> complexTypeBuilder [
+	^ complexTypeBuilder
+]
+
+{ #category : 'accessing' }
+XSSchemaBuilder >> complexTypeBuilderClass [
+
+	^ XSComplexTypeBuilder
+]
+
+{ #category : 'accessing' }
 XSSchemaBuilder >> complexTypes [
 	"Associations from each complex type, also those without a name, to its element in a schema document."
 
@@ -222,15 +243,16 @@ XSSchemaBuilder >> componentNamed: aString kind: aKind at: aNode [
 
 	| name definition |
 	name := aNode document resolve: aString at: aNode.
-	(aNode document sees: name namespace) ifFalse: [
+	(self does: aNode see: name namespace) ifFalse: [
 			self
 				problem: 'src-resolve.4'
 				reason: ('The name {1} refers to a namespace that the document does not import' format: { name })
 				node: aNode.
 			^ nil ].
-	aKind = 'type' ifTrue: [ (XSBuiltInTypes typeNamed: name) ifNotNil: [ :type | ^ type ] ].
+	aKind = 'type' ifTrue: [ (self builtInTypes typeNamed: name) ifNotNil: [ :type | ^ type ] ].
 	definition := (self definitionsOf: aKind) at: name ifAbsent: [
-			              aKind = 'attribute' ifTrue: [ (XSBuiltInAttributes named: name) ifNotNil: [ :attribute | ^ attribute ] ].
+			              aKind = 'attribute' ifTrue: [
+				              (self version builtInAttributes named: name) ifNotNil: [ :attribute | ^ attribute ] ].
 			              self
 				              problem: 'src-resolve.1'
 				              reason: ('There is no {1} with the name {2}' format: {
@@ -274,7 +296,7 @@ XSSchemaBuilder >> constraintFrom: aNode for: aType rule: aRule [
 	| constraint |
 	constraint := self constraintFrom: aNode ifBoth: 'src-attribute.1'.
 	constraint ifNil: [ ^ nil ].
-	aType isDerivedFromID ifTrue: [
+	(self forbidsManyIdentifiers and: [ aType isDerivedFromID ]) ifTrue: [
 		self problem: aRule , '.3' reason: 'An attribute of the type ID cannot have a default or fixed value' node: aNode ].
 	constraint value: (aType typedValueFrom: constraint lexical in: aNode context ifInvalid: [ :rule :reason |
 				 self problem: aRule , '.2' reason: reason node: aNode.
@@ -335,6 +357,13 @@ XSSchemaBuilder >> derivationsIn: aString from: aCollection [
 	^ aCollection select: [ :each | (aString substrings: ' ') includes: each ]
 ]
 
+{ #category : 'resolving' }
+XSSchemaBuilder >> does: aNode see: aNamespace [
+	"Answer whether a name in aNode may refer to a component of aNamespace."
+
+	^ aNode sees: aNamespace
+]
+
 { #category : 'declarations' }
 XSSchemaBuilder >> elementFrom: aNode named: anXSName [
 
@@ -352,10 +381,10 @@ XSSchemaBuilder >> elementFrom: aNode named: anXSName [
 			           (self derivationsIn: (aNode at: 'final' ifAbsent: [ document finalDefault ]) from: #( 'extension' 'restriction' ));
 		           constraint: (self constraintFrom: aNode ifBoth: 'src-element.1');
 		           yourself.
-	((aNode has: 'type') and: [ (aNode childNamed: 'simpleType') isNotNil or: [ (aNode childNamed: 'complexType') isNotNil ] ]) ifTrue: [
+	((aNode has: 'type') and: [ (aNode childNamed: 'simpleType') isNotNil or: [ (aNode childNamed: 'complexType') isNotNil ] ])
+		ifTrue: [
 		self problem: 'src-element.3' reason: 'An element can have the attribute type or a child with a type, but not both' node: aNode ].
-	(aNode has: 'substitutionGroup') ifTrue: [
-		element head: (self componentNamed: (aNode at: 'substitutionGroup') kind: 'element' at: aNode) ].
+	element heads: (self headsFrom: aNode).
 	element identityConstraints: (self identityConstraintsFrom: aNode).
 	pendingTypes at: element put: aNode.
 	elements add: element -> aNode.
@@ -370,6 +399,13 @@ XSSchemaBuilder >> elements [
 	^ elements
 ]
 
+{ #category : 'testing' }
+XSSchemaBuilder >> forbidsManyIdentifiers [
+	"Answer whether a type can have one attribute of the type ID only, and whether an ID can have no default value."
+
+	^ true
+]
+
 { #category : 'particles' }
 XSSchemaBuilder >> groupFrom: aNode named: anXSName [
 
@@ -377,6 +413,14 @@ XSSchemaBuilder >> groupFrom: aNode named: anXSName [
 		  name: anXSName;
 		  group: (self modelGroupFrom: aNode contents first);
 		  yourself
+]
+
+{ #category : 'building' }
+XSSchemaBuilder >> headsFrom: aNode [
+	"The attribute has one name in version 1.0, and any number of them in version 1.1."
+
+	^ ((aNode at: 'substitutionGroup' ifAbsent: [ ^ #(  ) ]) substrings collect: [ :each |
+		   self componentNamed: each kind: 'element' at: aNode ]) reject: [ :each | each isNil ]
 ]
 
 { #category : 'identity constraints' }
@@ -408,15 +452,15 @@ XSSchemaBuilder >> identityConstraintsFrom: aNode [
 XSSchemaBuilder >> initialize [
 
 	super initialize.
-	schema := XSSchema new.
+	schema := XSSchema new version: self version.
 	queue := OrderedCollection new.
 	pendingTypes := IdentityDictionary new.
 	complexTypes := OrderedCollection new.
 	elements := OrderedCollection new.
-	simpleTypeBuilder := XSSimpleTypeBuilder new
+	simpleTypeBuilder := self simpleTypeBuilderClass new
 		                     builder: self;
 		                     yourself.
-	complexTypeBuilder := XSComplexTypeBuilder new
+	complexTypeBuilder := self complexTypeBuilderClass new
 		                      builder: self;
 		                      yourself
 ]
@@ -436,6 +480,13 @@ XSSchemaBuilder >> innerParticleFrom: aNode [
 XSSchemaBuilder >> isNotation: anXSName [
 
 	^ (self definitionsOf: 'notation') includesKey: anXSName
+]
+
+{ #category : 'substitution groups' }
+XSSchemaBuilder >> isPossibleSubstitute: anElement [
+	"An abstract element can stand in no document. In version 1.0 it belongs to no substitution group either."
+
+	^ anElement isAbstract not
 ]
 
 { #category : 'finding' }
@@ -501,6 +552,27 @@ XSSchemaBuilder >> modelGroupFrom: aNode [
 	^ class of: (aNode contents asArray collect: [ :each | self innerParticleFrom: each ] thenReject: [ :each | each isNil ])
 ]
 
+{ #category : 'building' }
+XSSchemaBuilder >> namespaceConstraintClass [
+
+	^ XSNamespaceConstraint
+]
+
+{ #category : 'building' }
+XSSchemaBuilder >> namespacesIn: aString at: aNode [
+	"Answer the namespaces that the words of aString mean."
+
+	| target |
+	target := aNode document targetNamespace.
+	^ aString substrings collect: [ :each |
+			  each = '##targetNamespace'
+				  ifTrue: [ target ]
+				  ifFalse: [
+						  each = '##local'
+							  ifTrue: [ '' ]
+							  ifFalse: [ each ] ] ]
+]
+
 { #category : 'declarations' }
 XSSchemaBuilder >> notationFrom: aNode named: anXSName [
 
@@ -530,6 +602,13 @@ XSSchemaBuilder >> particleFrom: aNode [
 	^ XSParticle on: term from: min to: max
 ]
 
+{ #category : 'building' }
+XSSchemaBuilder >> pathContextOf: aNode [
+	"The namespaces that count in an XPath expression of aNode."
+
+	^ aNode context
+]
+
 { #category : 'identity constraints' }
 XSSchemaBuilder >> pathFrom: aNode [
 
@@ -537,8 +616,8 @@ XSSchemaBuilder >> pathFrom: aNode [
 	xpath := aNode literalAt: 'xpath'.
 	^ [
 		  aNode localName = 'selector'
-			  ifTrue: [ XSPath selector: xpath in: aNode context ]
-			  ifFalse: [ XSPath field: xpath in: aNode context ] ]
+			  ifTrue: [ XSPath selector: xpath in: (self pathContextOf: aNode) ]
+			  ifFalse: [ XSPath field: xpath in: (self pathContextOf: aNode) ] ]
 		  on: XSInvalidValue
 		  do: [ :error |
 				  self problem: error rule reason: error messageText node: aNode.
@@ -549,6 +628,13 @@ XSSchemaBuilder >> pathFrom: aNode [
 XSSchemaBuilder >> problem: aRule reason: aString node: aNode [
 
 	problems add: (XSProblem rule: aRule reason: aString node: aNode)
+]
+
+{ #category : 'redefining' }
+XSSchemaBuilder >> problemOf: aGroup asRestrictionOf: anotherGroup [
+	"Both are groups of elements, or both are groups of attributes."
+
+	^ aGroup problemAsRestrictionOf: anotherGroup
 ]
 
 { #category : 'accessing' }
@@ -577,15 +663,21 @@ XSSchemaBuilder >> simpleTypeBuilder [
 	^ simpleTypeBuilder
 ]
 
+{ #category : 'accessing' }
+XSSchemaBuilder >> simpleTypeBuilderClass [
+
+	^ XSSimpleTypeBuilder
+]
+
 { #category : 'declarations' }
 XSSchemaBuilder >> simpleTypeNamed: aString at: aNode [
 	"Answer the simple type with this name. When there is none, note the problem and answer anySimpleType."
 
 	| type |
-	type := (self componentNamed: aString kind: 'type' at: aNode) ifNil: [ ^ XSBuiltInTypes anySimpleType ].
+	type := (self componentNamed: aString kind: 'type' at: aNode) ifNil: [ ^ self builtInTypes anySimpleType ].
 	type isSimpleType ifTrue: [ ^ type ].
 	self problem: 'src-resolve.1' reason: ('The type {1} is no simple type' format: { aString }) node: aNode.
-	^ XSBuiltInTypes anySimpleType
+	^ self builtInTypes anySimpleType
 ]
 
 { #category : 'declarations' }
@@ -601,7 +693,7 @@ XSSchemaBuilder >> simpleTypeOf: aNode [
 						reason: 'An attribute can have the attribute type or the child simpleType, but not both'
 						node: aNode ].
 			^ self simpleTypeNamed: (aNode at: 'type') at: aNode ].
-	^ child ifNil: [ XSBuiltInTypes anySimpleType ] ifNotNil: [ simpleTypeBuilder typeFrom: child named: nil ]
+	^ child ifNil: [ self builtInTypes anySimpleType ] ifNotNil: [ simpleTypeBuilder typeFrom: child named: nil ]
 ]
 
 { #category : 'particles' }
@@ -620,8 +712,8 @@ XSSchemaBuilder >> typeOf: anElement [
 
 	| node |
 	anElement type ifNotNil: [ :type | ^ type ].
-	node := pendingTypes removeKey: anElement ifAbsent: [ ^ XSBuiltInTypes anyType ].
-	anElement type: ((self typeOf: anElement from: node) ifNil: [ XSBuiltInTypes anyType ]).
+	node := pendingTypes removeKey: anElement ifAbsent: [ ^ self builtInTypes anyType ].
+	anElement type: ((self typeOf: anElement from: node) ifNil: [ self builtInTypes anyType ]).
 	^ anElement type
 ]
 
@@ -634,27 +726,24 @@ XSSchemaBuilder >> typeOf: anElement from: aNode [
 	^ anElement head ifNotNil: [ :head | self typeOf: head ]
 ]
 
+{ #category : 'accessing' }
+XSSchemaBuilder >> version [
+
+	^ XSVersion10 instance
+]
+
 { #category : 'particles' }
 XSSchemaBuilder >> wildcardFrom: aNode [
 
-	| namespace constraint target |
-	target := aNode document targetNamespace.
+	| namespace |
 	namespace := aNode at: 'namespace' ifAbsent: [ '##any' ].
-	constraint := namespace = '##any'
-		              ifTrue: [ XSNamespaceConstraint any ]
-		              ifFalse: [
-				              namespace = '##other'
-					              ifTrue: [ XSNamespaceConstraint other: target ]
-					              ifFalse: [
-							              XSNamespaceConstraint of: (namespace substrings collect: [ :each |
-										               each = '##targetNamespace'
-											               ifTrue: [ target ]
-											               ifFalse: [
-													               each = '##local'
-														               ifTrue: [ '' ]
-														               ifFalse: [ each ] ] ]) ] ].
 	^ XSWildcard new
-		  constraint: constraint;
+		  constraint: (namespace = '##any'
+				   ifTrue: [ self namespaceConstraintClass any ]
+				   ifFalse: [
+						   namespace = '##other'
+							   ifTrue: [ self namespaceConstraintClass other: aNode document targetNamespace ]
+							   ifFalse: [ self namespaceConstraintClass of: (self namespacesIn: namespace at: aNode) ] ]);
 		  processContents: (aNode at: 'processContents' ifAbsent: [ 'strict' ]);
 		  yourself
 ]

@@ -33,6 +33,12 @@ XSDoublePrimitive >> facetNames [
 	^ self boundFacetNames
 ]
 
+{ #category : 'expressions' }
+XSDoublePrimitive >> family [
+
+	^ 'number'
+]
+
 { #category : 'reading' }
 XSDoublePrimitive >> floatFrom: anInteger exponent: anExponent [
 	"Answer the float nearest to anInteger times a power of ten. Numbers that are far outside the range are not computed, because their exponent can have any size."
@@ -45,12 +51,52 @@ XSDoublePrimitive >> floatFrom: anInteger exponent: anExponent [
 	^ self round: anInteger * (10 raisedTo: anExponent)
 ]
 
+{ #category : 'expressions' }
+XSDoublePrimitive >> hasOrder [
+
+	^ true
+]
+
+{ #category : 'expressions' }
+XSDoublePrimitive >> hasTruth [
+
+	^ true
+]
+
+{ #category : 'expressions' }
+XSDoublePrimitive >> isNumeric [
+
+	^ true
+]
+
+{ #category : 'expressions' }
+XSDoublePrimitive >> isTrue: aValue [
+
+	^ (aValue isNaN or: [ aValue isZero ]) not
+]
+
 { #category : 'values' }
 XSDoublePrimitive >> keyFor: aValue [
 
 	^ aValue isNaN
 		  ifTrue: [ #NaN ]
 		  ifFalse: [ aValue ]
+]
+
+{ #category : 'expressions' }
+XSDoublePrimitive >> orderOf: aValue with: anotherValue [
+
+	(aValue isNaN or: [ anotherValue isNaN ]) ifTrue: [ ^ nil ].
+	aValue = anotherValue ifTrue: [ ^ 0 ].
+	^ aValue < anotherValue
+		  ifTrue: [ -1 ]
+		  ifFalse: [ 1 ]
+]
+
+{ #category : 'expressions' }
+XSDoublePrimitive >> rank [
+
+	^ 3
 ]
 
 { #category : 'reading' }
@@ -60,12 +106,76 @@ XSDoublePrimitive >> round: aNumber [
 	^ aNumber asFloat
 ]
 
+{ #category : 'expressions' }
+XSDoublePrimitive >> rounded: aNumber [
+	"Answer the value of mine nearest to aNumber."
+
+	aNumber isFloat ifTrue: [ ^ aNumber ].
+	aNumber isZero ifTrue: [ ^ 0.0 ].
+	^ (self round: aNumber abs) * aNumber sign
+]
+
+{ #category : 'expressions' }
+XSDoublePrimitive >> shortestDigitsOf: aFloat [
+	"Answer the digits and the exponent of the shortest decimal that stands for a positive aFloat. The first digit is before the point."
+
+	| text mantissa exponent point digits |
+	text := aFloat printString.
+	exponent := text indexOf: $e.
+	mantissa := exponent = 0
+		            ifTrue: [ text ]
+		            ifFalse: [ text first: exponent - 1 ].
+	exponent := exponent = 0
+		            ifTrue: [ 0 ]
+		            ifFalse: [ (text allButFirst: exponent) asInteger ].
+	point := mantissa indexOf: $. ifAbsent: [ mantissa size + 1 ].
+	digits := mantissa copyWithout: $..
+	exponent := exponent + point - 2.
+	[ digits size > 1 and: [ digits first = $0 ] ] whileTrue: [
+			digits := digits allButFirst.
+			exponent := exponent - 1 ].
+	[ digits size > 1 and: [ digits last = $0 ] ] whileTrue: [ digits := digits allButLast ].
+	^ digits -> exponent
+]
+
 { #category : 'reading' }
 XSDoublePrimitive >> signFrom: aScanner [
 
 	(aScanner skip: $-) ifTrue: [ ^ -1 ].
 	aScanner skip: $+.
 	^ 1
+]
+
+{ #category : 'expressions' }
+XSDoublePrimitive >> stringOf: aValue [
+	"Between a millionth and a million as a decimal, and else with an exponent."
+
+	| digits magnitude |
+	aValue isNaN ifTrue: [ ^ 'NaN' ].
+	aValue isInfinite ifTrue: [
+			^ aValue > 0
+				  ifTrue: [ 'INF' ]
+				  ifFalse: [ '-INF' ] ].
+	aValue isZero ifTrue: [
+			^ aValue signBit = 1
+				  ifTrue: [ '-0' ]
+				  ifFalse: [ '0' ] ].
+	digits := self shortestDigitsOf: aValue abs.
+	magnitude := aValue abs.
+	(magnitude >= 1.0e-6 and: [ magnitude < 1.0e6 ]) ifTrue: [
+			| exact |
+			exact := digits key asInteger * (10 raisedTo: digits value - digits key size + 1).
+			^ (XSPrimitive named: 'decimal') stringOf: (aValue < 0
+					   ifTrue: [ exact negated ]
+					   ifFalse: [ exact ]) ].
+	^ String streamContents: [ :stream |
+			  aValue < 0 ifTrue: [ stream nextPut: $- ].
+			  stream
+				  nextPut: digits key first;
+				  nextPut: $.;
+				  nextPutAll: (digits key allButFirst ifEmpty: [ '0' ]);
+				  nextPut: $E;
+				  print: digits value ]
 ]
 
 { #category : 'reading' }

@@ -127,7 +127,14 @@ XSLexicalScanner >> unsignedInteger [
 
 { #category : 'scanning' }
 XSLexicalScanner >> year [
-	"Answer a year, which has at least four digits, no zero in front of more than four, and is not 0. Answer nil for anything else."
+	"Answer a year of version 1.0, which is not 0, or nil."
+
+	^ self yearWithZero ifNotNil: [ :year | year = 0 ifFalse: [ year ] ]
+]
+
+{ #category : 'scanning' }
+XSLexicalScanner >> yearWithZero [
+	"Answer a year, which has at least four digits and no zero in front of more than four. Answer nil for anything else."
 
 	| isNegative digits year |
 	isNegative := self skip: $-.
@@ -135,7 +142,6 @@ XSLexicalScanner >> year [
 	digits size < 4 ifTrue: [ ^ nil ].
 	(digits size > 4 and: [ digits first = $0 ]) ifTrue: [ ^ nil ].
 	year := digits asInteger.
-	year = 0 ifTrue: [ ^ nil ].
 	^ isNegative
 		  ifTrue: [ year negated ]
 		  ifFalse: [ year ]

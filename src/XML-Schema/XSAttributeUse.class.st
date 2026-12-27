@@ -7,7 +7,8 @@ Class {
 	#instVars : [
 		'declaration',
 		'isRequired',
-		'constraint'
+		'constraint',
+		'isInheritable'
 	],
 	#category : 'XML-Schema-Components',
 	#package : 'XML-Schema',
@@ -43,7 +44,21 @@ XSAttributeUse >> declaration: anObject [
 XSAttributeUse >> initialize [
 
 	super initialize.
-	isRequired := false
+	isRequired := false.
+	isInheritable := false
+]
+
+{ #category : 'accessing' }
+XSAttributeUse >> isInheritable [
+	"Answer whether the type alternatives of the elements in mine can see my value. Only version 1.1 has them."
+
+	^ isInheritable
+]
+
+{ #category : 'accessing' }
+XSAttributeUse >> isInheritable: aBoolean [
+
+	isInheritable := aBoolean
 ]
 
 { #category : 'accessing' }

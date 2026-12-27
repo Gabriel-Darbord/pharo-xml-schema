@@ -9,7 +9,8 @@ Class {
 	#instVars : [
 		'hints',
 		'problems',
-		'seen'
+		'seen',
+		'lateHints'
 	],
 	#category : 'XML-Schema-Reading',
 	#package : 'XML-Schema',
@@ -36,6 +37,7 @@ XSHintHandler >> addHint: aString for: aNamespace [
 	hint := aNamespace -> aString.
 	(hints includes: hint) ifTrue: [ ^ self ].
 	(seen includes: aNamespace) ifFalse: [ ^ hints add: hint ].
+	lateHints add: hint.
 	problems add: ((XSProblem
 			  rule: 'schema-loc'
 			  reason:
@@ -70,8 +72,16 @@ XSHintHandler >> initialize [
 
 	super initialize.
 	hints := OrderedCollection new.
+	lateHints := OrderedCollection new.
 	problems := OrderedCollection new.
 	seen := Set new
+]
+
+{ #category : 'accessing' }
+XSHintHandler >> lateHints [
+	"The hints that come after the first element or attribute of their namespace."
+
+	^ lateHints
 ]
 
 { #category : 'accessing' }

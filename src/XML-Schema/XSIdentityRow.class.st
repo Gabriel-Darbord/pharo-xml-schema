@@ -125,7 +125,7 @@ XSIdentityRow >> take: anAssessment at: anInteger [
 
 	anAssessment value
 		ifNil: [ anAssessment declaration ifNotNil: [ isBroken := true ] ]
-		ifNotNil: [ :value | values at: anInteger put: value ]
+		ifNotNil: [ :value | values at: anInteger put: (element version fieldValueOf: value) ]
 ]
 
 { #category : 'reading' }

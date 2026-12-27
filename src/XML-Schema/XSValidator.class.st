@@ -19,7 +19,8 @@ Class {
 		'isComplete',
 		'entities',
 		'scopes',
-		'elementBlock'
+		'elementBlock',
+		'retention'
 	],
 	#category : 'XML-Schema-Validation',
 	#package : 'XML-Schema',
@@ -191,6 +192,13 @@ XSValidator >> reset [
 ]
 
 { #category : 'accessing' }
+XSValidator >> retention [
+	"What counts the content that is kept for assertions."
+
+	^ retention ifNil: [ retention := XSRetention new ]
+]
+
+{ #category : 'accessing' }
 XSValidator >> schema [
 
 	^ schema
@@ -207,7 +215,7 @@ XSValidator >> startElement: anXSName attributes: anArray context: aContext line
 	"An element begins. anArray associates the names of its attributes with their values."
 
 	counter := counter + 1.
-	current := XSElementAssessment new
+	current := schema version elementAssessmentClass new
 		           setName: anXSName
 		           parent: current
 		           validator: self

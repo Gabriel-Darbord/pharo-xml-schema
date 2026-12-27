@@ -21,6 +21,16 @@ XSDurationPrimitive >> facetNames [
 	^ self boundFacetNames
 ]
 
+{ #category : 'expressions' }
+XSDurationPrimitive >> orderOf: aValue with: anotherValue [
+	"Only durations of the same unit have an order, which the operators check. The other ones can be equal."
+
+	aValue = anotherValue ifTrue: [ ^ 0 ].
+	aValue months = anotherValue months ifTrue: [ ^ (aValue seconds - anotherValue seconds) sign ].
+	aValue seconds = anotherValue seconds ifTrue: [ ^ (aValue months - anotherValue months) sign ].
+	^ 1
+]
+
 { #category : 'reading' }
 XSDurationPrimitive >> readUnits: anArray from: aScanner [
 

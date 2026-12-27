@@ -12,7 +12,38 @@ Class {
 { #category : 'accessing' }
 XSBooleanPrimitive >> facetNames [
 
-	^ #( 'pattern' 'whiteSpace' )
+	^ #( 'pattern' 'whiteSpace' 'assertion' )
+]
+
+{ #category : 'expressions' }
+XSBooleanPrimitive >> hasOrder [
+	^ true
+]
+
+{ #category : 'expressions' }
+XSBooleanPrimitive >> hasTruth [
+	^ true
+]
+
+{ #category : 'expressions' }
+XSBooleanPrimitive >> isTrue: aValue [
+
+	^ aValue
+]
+
+{ #category : 'expressions' }
+XSBooleanPrimitive >> orderOf: aValue with: anotherValue [
+
+	aValue = anotherValue ifTrue: [ ^ 0 ].
+	^ aValue
+		  ifTrue: [ 1 ]
+		  ifFalse: [ -1 ]
+]
+
+{ #category : 'expressions' }
+XSBooleanPrimitive >> stringOf: aValue [
+
+	^ aValue printString
 ]
 
 { #category : 'reading' }

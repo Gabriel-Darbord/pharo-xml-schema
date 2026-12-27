@@ -29,7 +29,21 @@ XSDateTimePrimitive >> compare: aValue with: anotherValue [
 { #category : 'accessing' }
 XSDateTimePrimitive >> facetNames [
 
-	^ self boundFacetNames
+	^ self boundFacetNames copyWith: 'explicitTimezone'
+]
+
+{ #category : 'expressions' }
+XSDateTimePrimitive >> hasOrder [
+	"The parts of a date alone, such as a month, can only be equal."
+
+	^ #( 'dateTime' 'date' 'time' ) includes: name
+]
+
+{ #category : 'expressions' }
+XSDateTimePrimitive >> orderOf: aValue with: anotherValue [
+	"A value without a time zone is one in UTC, the time zone that expressions take here."
+
+	^ (aValue secondsOnTimeline - anotherValue secondsOnTimeline) sign
 ]
 
 { #category : 'reading' }
@@ -37,7 +51,7 @@ XSDateTimePrimitive >> read: aCharacter from: aScanner into: aDateTime [
 	"Read the part of the template that aCharacter stands for. Answer whether it was there."
 
 	aCharacter = $Y ifTrue: [
-			^ aScanner year ifNil: [ false ] ifNotNil: [ :year |
+			^ (self yearFrom: aScanner) ifNil: [ false ] ifNotNil: [ :year |
 					  aDateTime year: year.
 					  true ] ].
 	aCharacter = $M ifTrue: [
@@ -76,12 +90,24 @@ XSDateTimePrimitive >> setTemplate: aString [
 	template := aString
 ]
 
+{ #category : 'private' }
+XSDateTimePrimitive >> template [
+
+	^ template
+]
+
+{ #category : 'private' }
+XSDateTimePrimitive >> valueClass [
+
+	^ XSDateTime
+]
+
 { #category : 'reading' }
 XSDateTimePrimitive >> valueFrom: aString in: aContext [
 
 	| scanner result |
 	scanner := XSLexicalScanner on: aString.
-	result := XSDateTime template: template.
+	result := self valueClass template: template.
 	template do: [ :each | (self read: each from: scanner into: result) ifFalse: [ ^ nil ] ].
 	result hasPossibleDay ifFalse: [ ^ nil ].
 	scanner atEnd ifFalse: [
@@ -98,4 +124,10 @@ XSDateTimePrimitive >> withHourBelow24: aDateTime [
 	aDateTime hour: 0 minute: 0 second: 0.
 	aDateTime day ifNotNil: [ aDateTime nextDay ].
 	^ aDateTime
+]
+
+{ #category : 'private' }
+XSDateTimePrimitive >> yearFrom: aScanner [
+
+	^ aScanner year
 ]

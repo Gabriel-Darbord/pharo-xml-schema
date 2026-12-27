@@ -12,6 +12,13 @@ Class {
 	#tag : 'Identity'
 }
 
+{ #category : 'accessing' }
+XSKeyref >> elementName [
+	"The name of the element that defines me in a schema document."
+
+	^ 'keyref'
+]
+
 { #category : 'testing' }
 XSKeyref >> isKeyref [
 

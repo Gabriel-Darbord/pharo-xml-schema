@@ -29,6 +29,12 @@ XSRegex class >> on: aString [
 	^ self new setPattern: aString
 ]
 
+{ #category : 'accessing' }
+XSRegex class >> parserClass [
+
+	^ XSRegexParser
+]
+
 { #category : 'private' }
 XSRegex >> forgetStates [
 
@@ -69,7 +75,7 @@ XSRegex >> printOn: aStream [
 XSRegex >> setPattern: aString [
 
 	pattern := aString.
-	term := (XSRegexParser on: aString) parse.
+	term := (self class parserClass on: aString) parse.
 	mutex := Mutex new.
 	self forgetStates
 ]

@@ -44,14 +44,75 @@ XSVersion class >> versions [
 	^ self subclasses collect: [ :each | each instance ]
 ]
 
+{ #category : 'testing' }
+XSVersion >> allowsLateHints [
+	"Answer whether a document can name a schema for a namespace after the first element or attribute of it."
+
+	^ false
+]
+
+{ #category : 'accessing' }
+XSVersion >> builderClass [
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+XSVersion >> builtInAttributes [
+	"The class that knows the attributes such as xsi:type and xml:lang."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+XSVersion >> builtInTypes [
+	"The class that knows the built-in types."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+XSVersion >> elementAssessmentClass [
+	"The class that checks one element of a document."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'values' }
+XSVersion >> fieldValueOf: aSimpleValue [
+	"Answer what identity constraints compare for the value of a field."
+
+	^ aSimpleValue
+]
+
+{ #category : 'accessing' }
+XSVersion >> grammar [
+	"The grammar of a schema document."
+
+	^ self subclassResponsibility
+]
+
 { #category : 'accessing' }
 XSVersion >> name [
 
 	^ self subclassResponsibility
 ]
 
+{ #category : 'reading' }
+XSVersion >> prepare: aNode ifInvalid: aBlock [
+	"Remove the elements that are for other versions from the tree of a schema document. Only version 1.1 knows how to mark them."
+
+	
+]
+
 { #category : 'printing' }
 XSVersion >> printOn: aStream [
 
 	aStream << 'XML Schema ' << self name
+]
+
+{ #category : 'accessing' }
+XSVersion >> regexClass [
+
+	^ self subclassResponsibility
 ]

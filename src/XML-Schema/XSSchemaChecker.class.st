@@ -41,7 +41,7 @@ XSSchemaChecker >> check: aConstraint of: anElement at: aNode [
 						reason: 'An element with a default or fixed value has to allow an empty content'
 						node: aNode ].
 			^ self ].
-	type isDerivedFromID ifTrue: [
+	(builder forbidsManyIdentifiers and: [ type isDerivedFromID ]) ifTrue: [
 		builder problem: 'e-props-correct.5' reason: 'An element of the type ID cannot have a default or fixed value' node: aNode ].
 	aConstraint value: (type typedValueFrom: aConstraint lexical in: aNode context ifInvalid: [ :rule :reason |
 				 builder problem: 'e-props-correct.2' reason: reason node: aNode.
@@ -69,7 +69,7 @@ XSSchemaChecker >> checkElement: anElement at: aNode [
 
 	anElement type isSimpleType ifTrue: [ builder checkUseOf: anElement type at: aNode ].
 	anElement constraint ifNotNil: [ :constraint | self check: constraint of: anElement at: aNode ].
-	anElement head ifNotNil: [ :head |
+	anElement heads do: [ :head |
 			(anElement type isDerivedFrom: head type excluding: head final) ifFalse: [
 					builder
 						problem: 'e-props-correct.4'
@@ -136,7 +136,7 @@ XSSchemaChecker >> checkType: aType at: aNode [
 	aType derivation = 'extension'
 		ifTrue: [ self checkExtension: aType of: base at: aNode ]
 		ifFalse: [ base isAnyType ifFalse: [ self checkRestriction: aType of: base at: aNode ] ].
-	(aType attributeUses values count: [ :each | each type isDerivedFromID ]) > 1 ifTrue: [
+	(builder forbidsManyIdentifiers and: [ (aType attributeUses values count: [ :each | each type isDerivedFromID ]) > 1 ]) ifTrue: [
 		builder problem: 'ct-props-correct.5' reason: 'Two attributes have the type ID' node: aNode ].
 	aType particle ifNotNil: [ :particle | self checkParticle: particle at: aNode ]
 ]

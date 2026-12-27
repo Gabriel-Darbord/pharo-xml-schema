@@ -21,6 +21,12 @@ XSAttributeGroup >> initialize [
 	uses := OrderedDictionary new
 ]
 
+{ #category : 'testing' }
+XSAttributeGroup >> isModelGroupDefinition [
+
+	^ false
+]
+
 { #category : 'accessing' }
 XSAttributeGroup >> name [
 

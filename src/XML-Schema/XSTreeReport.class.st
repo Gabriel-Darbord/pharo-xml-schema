@@ -17,6 +17,13 @@ Class {
 }
 
 { #category : 'accessing' }
+XSTreeReport >> alternativeOf: anElement [
+	"Answer the type alternative that gave anElement its type, or nil when its declaration has none."
+
+	^ (self assessmentOf: anElement) ifNotNil: [ :assessment | assessment alternative ]
+]
+
+{ #category : 'accessing' }
 XSTreeReport >> assessmentOf: anElement [
 	"Answer the XSElementAssessment of an element of the tree."
 

@@ -4,15 +4,25 @@ I am the type anySimpleType, from which all simple types derive. I accept every 
 Class {
 	#name : 'XSAnySimpleType',
 	#superclass : 'XSSimpleType',
-	#category : 'XML-Schema-Components',
+	#instVars : [
+		'anyType'
+	],
+	#category : 'XML-Schema-Datatypes',
 	#package : 'XML-Schema',
-	#tag : 'Components'
+	#tag : 'Datatypes'
 }
+
+{ #category : 'accessing' }
+XSAnySimpleType >> anyType: aComplexType [
+	"The type anyType of the same version of the standard. I derive from it."
+
+	anyType := aComplexType
+]
 
 { #category : 'accessing' }
 XSAnySimpleType >> baseType [
 
-	^ XSBuiltInTypes anyType
+	^ anyType
 ]
 
 { #category : 'accessing' }
