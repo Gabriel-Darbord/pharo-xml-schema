@@ -1,0 +1,14 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:override schemaLocation="base.xsd">
+    <xs:simpleType name="age"><xs:restriction base="xs:unsignedByte"><xs:minInclusive value="18"/></xs:restriction></xs:simpleType>
+    <xs:complexType name="person">
+      <xs:sequence>
+        <xs:element name="name" type="xs:token"/>
+        <xs:element name="age" type="age"/>
+        <xs:element name="mail" type="xs:string" minOccurs="0" maxOccurs="2"/>
+      </xs:sequence>
+      <xs:attribute name="since" type="xs:gYear" default="2020"/>
+    </xs:complexType>
+    <xs:element name="unused" type="xs:int"/>
+  </xs:override>
+</xs:schema>

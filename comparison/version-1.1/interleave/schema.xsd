@@ -1,0 +1,18 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:order" targetNamespace="urn:order" elementFormDefault="qualified" xmlns:p="urn:partner">
+  <!-- Elements of a partner in any place, but not all of them. -->
+  <xs:defaultOpenContent mode="interleave" appliesToEmpty="true"><xs:any namespace="urn:partner ##local" notQName="##defined p:bad" processContents="lax"/></xs:defaultOpenContent>
+  <xs:element name="orders">
+    <xs:complexType>
+      <xs:openContent mode="none"/>
+      <xs:sequence><xs:element name="order" type="order" maxOccurs="unbounded"/></xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="colour" type="xs:NCName"/>
+  <xs:complexType name="order">
+    <xs:sequence>
+      <xs:element name="customer" type="xs:token"/>
+      <xs:choice maxOccurs="2"><xs:element name="item" type="xs:NMTOKEN"/><xs:element ref="colour"/></xs:choice>
+      <xs:element name="closed" minOccurs="0"><xs:complexType><xs:attribute name="day" type="xs:date"/></xs:complexType></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>

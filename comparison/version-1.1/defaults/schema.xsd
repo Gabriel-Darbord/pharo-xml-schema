@@ -1,0 +1,24 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" defaultAttributes="common">
+  <!-- Default attributes, and default values of several types. -->
+  <xs:attributeGroup name="common">
+    <xs:attribute name="visible" type="xs:boolean" default="1"/>
+    <xs:attribute name="rank" type="xs:decimal" default="1.50"/>
+    <xs:attribute name="on" type="xs:date"/>
+  </xs:attributeGroup>
+  <xs:element name="items" type="items"/>
+  <xs:complexType name="items" defaultAttributesApply="false">
+    <xs:sequence><xs:element name="item" type="item" maxOccurs="unbounded"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="item">
+    <xs:sequence>
+      <xs:element name="tags" type="tags" default="new  sale"/>
+      <xs:element name="wait" type="xs:dayTimeDuration" default="PT24H"/>
+      <xs:element name="size" type="size" default="007"/>
+      <xs:element name="state" type="xs:token" fixed="ready" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="stamp" type="xs:dateTimeStamp" default="2026-01-01T24:00:00Z"/>
+    <xs:assert test="@visible or @rank lt 2"/>
+  </xs:complexType>
+  <xs:simpleType name="tags"><xs:list itemType="xs:NCName"/></xs:simpleType>
+  <xs:simpleType name="size"><xs:union memberTypes="xs:integer xs:NCName"/></xs:simpleType>
+</xs:schema>

@@ -1,0 +1,41 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!-- The first alternative whose condition holds gives the type. -->
+  <xs:element name="payments">
+    <xs:complexType><xs:sequence><xs:element ref="payment" maxOccurs="unbounded"/></xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="payment" type="payment">
+    <xs:alternative test="@kind = 'card' and @amount &gt; 1000" type="checkedCard"/>
+    <xs:alternative test="@kind = 'card'" type="card"/>
+    <xs:alternative test="@kind = 'transfer' or @iban" type="transfer"/>
+    <xs:alternative test="@kind = 'cash' and @amount &gt; 3000" type="xs:error"/>
+    <xs:alternative type="other"/>
+  </xs:element>
+  <xs:complexType name="payment">
+    <xs:sequence><xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/></xs:sequence>
+    <xs:attribute name="kind" type="xs:token"/>
+    <xs:attribute name="amount" type="xs:decimal" use="required"/>
+    <xs:attribute name="iban" type="xs:NMTOKEN"/>
+  </xs:complexType>
+  <xs:complexType name="card">
+    <xs:complexContent><xs:restriction base="payment">
+      <xs:sequence><xs:element name="number" type="digits"/><xs:element name="until" type="xs:gYearMonth" default="2030-01"/></xs:sequence>
+    </xs:restriction></xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="checkedCard">
+    <xs:complexContent><xs:restriction base="payment">
+      <xs:sequence><xs:element name="number" type="digits"/><xs:element name="until" type="xs:gYearMonth" default="2031-01"/><xs:element name="check" type="xs:boolean"/></xs:sequence>
+    </xs:restriction></xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="transfer">
+    <xs:complexContent><xs:restriction base="payment">
+      <xs:sequence><xs:element name="day" type="xs:date" minOccurs="0"/></xs:sequence>
+      <xs:attribute name="iban" type="xs:NMTOKEN" use="required"/>
+    </xs:restriction></xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="other">
+    <xs:complexContent><xs:restriction base="payment">
+      <xs:sequence><xs:element name="note" type="xs:string" maxOccurs="2"/></xs:sequence>
+    </xs:restriction></xs:complexContent>
+  </xs:complexType>
+  <xs:simpleType name="digits"><xs:restriction base="xs:string"><xs:pattern value="[0-9]{4,16}"/></xs:restriction></xs:simpleType>
+</xs:schema>

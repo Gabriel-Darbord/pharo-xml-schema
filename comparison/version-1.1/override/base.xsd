@@ -1,0 +1,11 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <!-- schema.xsd replaces two components of this file. -->
+  <xs:element name="people">
+    <xs:complexType><xs:sequence><xs:element ref="person" maxOccurs="unbounded"/></xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="person" type="person"/>
+  <xs:complexType name="person">
+    <xs:sequence><xs:element name="name" type="xs:string"/><xs:element name="age" type="age"/></xs:sequence>
+  </xs:complexType>
+  <xs:simpleType name="age"><xs:restriction base="xs:int"><xs:maxInclusive value="10"/></xs:restriction></xs:simpleType>
+</xs:schema>
